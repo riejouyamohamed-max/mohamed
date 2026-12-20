@@ -1,0 +1,100 @@
+{
+  "name": "kill",
+  "unlimited": false,
+  "allocatedBytes": 209715200,
+  "usedBytes": 1064357,
+  "remainingBytes": 208650843,
+  "peerActive": true,
+  "expiresAtEpochMillis": null,
+  "transferUnlimited": false,
+  "wg": {
+    "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+    "address": "10.66.48.6/32",
+    "serverPublicKey": "9UWQGRnhJB5uQsdeBAj3UeSqSj/DIqZV//WG8jVQmUQ=",
+    "endpointHost": "99.86.91.72",
+    "endpointPort": 80,
+    "wsPath": "/wg",
+    "hostHeader": "edge1.marveltechs.com",
+    "dns": "1.1.1.1"
+  },
+  "wgs": [
+    {
+      "relayId": 1,
+      "label": "cloudfront",
+      "displayName": "Allemagne",
+      "country": "DE",
+      "flag": "🇩🇪",
+      "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+      "address": "10.66.48.6/32",
+      "serverPublicKey": "9UWQGRnhJB5uQsdeBAj3UeSqSj/DIqZV//WG8jVQmUQ=",
+      "endpointHost": "99.86.91.72",
+      "endpointPort": 80,
+      "wsPath": "/wg",
+      "hostHeader": "edge1.marveltechs.com",
+      "dns": "1.1.1.1"
+    },
+    {
+      "relayId": 2,
+      "label": "ibsire",
+      "displayName": "France",
+      "country": "FR",
+      "flag": "🇫🇷",
+      "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+      "address": "10.67.40.64/32",
+      "serverPublicKey": "9UWQGRnhJB5uQsdeBAj3UeSqSj/DIqZV//WG8jVQmUQ=",
+      "endpointHost": "99.86.91.72",
+      "endpointPort": 80,
+      "wsPath": "/wg",
+      "hostHeader": "edge2.marveltechs.com",
+      "dns": "1.1.1.1"
+    },
+    {
+      "relayId": 3,
+      "label": "ovh",
+      "displayName": "Canada",
+      "country": "CA",
+      "flag": "🇨🇦",
+      "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+      "address": "10.68.40.203/32",
+      "serverPublicKey": "oin2v5I7cxHz4yGJ/25ekth1WjEn5nAQhhr0E0jpXRs=",
+      "endpointHost": "99.86.91.72",
+      "endpointPort": 80,
+      "wsPath": "/wg",
+      "hostHeader": "edge3.marveltechs.com",
+      "dns": "1.1.1.1"
+    },
+    {
+      "relayId": 4,
+      "label": "cerberus",
+      "displayName": "Etats-Unis",
+      "country": "US",
+      "flag": "🇺🇸",
+      "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+      "address": "10.69.37.225/32",
+      "serverPublicKey": "9UWQGRnhJB5uQsdeBAj3UeSqSj/DIqZV//WG8jVQmUQ=",
+      "endpointHost": "99.86.91.72",
+      "endpointPort": 80,
+      "wsPath": "/wg",
+      "hostHeader": "edge4.marveltechs.com",
+      "dns": "1.1.1.1"
+    },
+    {
+      "relayId": 5,
+      "label": "linode-uk",
+      "displayName": "Royaume-Uni",
+      "country": "GB",
+      "flag": "🇬🇧",
+      "privateKey": "MAlJu62At/1eJiFGQNeizghIjaNNdJXN2FVwWmP0aEU=",
+      "address": "10.70.32.205/32",
+      "serverPublicKey": "9UWQGRnhJB5uQsdeBAj3UeSqSj/DIqZV//WG8jVQmUQ=",
+      "endpointHost": "99.86.91.72",
+      "endpointPort": 80,
+      "wsPath": "/wg",
+      "hostHeader": "edge5.marveltechs.com",
+      "dns": "1.1.1.1"
+    }
+  ],
+  "modes": [
+    "WRG"
+  ]
+}

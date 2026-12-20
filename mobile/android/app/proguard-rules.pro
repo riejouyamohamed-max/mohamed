@@ -1,0 +1,21 @@
+-keep class com.jcraft.jsch.** { *; }
+-keep class com.youngboy.vpn.engine.HevTunBridge { *; }
+-keep class com.youngboy.vpn.engine.NativeFdBridge { *; }
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.security.auth.**
+-dontwarn com.sun.security.**
+-dontwarn com.jcraft.jzlib.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
+-dontwarn okhttp3.internal.platform.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.codehaus.mojo.animal_sniffer.**
+-keep class com.youngboy.vpn.engine.WrgWebSocketBridge { *; }
+-keep class com.youngboy.vpn.engine.WgGoEngine { *; }
+-keep class com.wireguard.android.** { *; }
+-dontwarn com.wireguard.**
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations
+

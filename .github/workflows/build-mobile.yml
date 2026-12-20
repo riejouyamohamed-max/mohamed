@@ -1,0 +1,449 @@
+name: Build YoungBoy VPN (Android APK & iOS IPA)
+
+# Place le fichier .zip (ex: youngboy-engine-fixed_8-2.zip) à la racine du dépôt,
+# puis push, ou lance le workflow à la main (Actions > Run workflow).
+# Le workflow dézippe l'archive, détecte seul les projets Android et iOS,
+# compile les 6 moteurs natifs Android (OVPN, SlowDNS, Xray, Hysteria2, hev-socks5-tunnel, ybfdpass)
+# puis génère les APK Android (.apk) et IPA iOS (.ipa).
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "URL HTTPS de votre serveur YoungBoy Engine (ex: https://mon-app.onrender.com)"
+        required: false
+        default: ""
+      zip_path:
+        description: "Chemin du ZIP dans le dépôt (vide = auto-détection du premier .zip)"
+        required: false
+        default: ""
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "**.zip"
+      - "mobile/**"
+      - ".github/workflows/build-mobile.yml"
+
+env:
+  PLACEHOLDER_URL: "https://votre-serveur.example.com"
+  YBVPN_API_URL: ${{ github.event.inputs.api_url || vars.YBVPN_API_URL || 'https://votre-serveur.example.com' }}
+  ZIP_INPUT: ${{ github.event.inputs.zip_path }}
+
+jobs:
+  build-android:
+    name: Build Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Dézipper et détecter le projet Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="$ZIP_INPUT"
+          if [ -z "$ZIP" ] && [ ! -f "mobile/android/settings.gradle.kts" ] && [ ! -f "mobile/android/settings.gradle" ]; then
+            ZIP="$(find . -maxdepth 4 -iname '*.zip' -not -path './.git/*' -not -path './_src/*' | sort | head -n 1 || true)"
+          fi
+          if [ -n "$ZIP" ] && [ -f "$ZIP" ]; then
+            echo "ZIP trouvé : $ZIP"
+            mkdir -p _src
+            unzip -q -o "$ZIP" -d _src || python3 -m zipfile -e "$ZIP" _src
+            ROOT="_src"
+          else
+            echo "Utilisation directe des sources du dépôt (sans ZIP)"
+            ROOT="."
+          fi
+
+          FIND_ARGS=(-not -path '*/__MACOSX/*' -not -path '*/node_modules/*' -not -path '*/.git/*')
+          SETTINGS="$(find "$ROOT" \( -name settings.gradle -o -name settings.gradle.kts \) "${FIND_ARGS[@]}" | grep -i android | head -n 1 || true)"
+          if [ -z "$SETTINGS" ]; then
+            SETTINGS="$(find "$ROOT" \( -name settings.gradle -o -name settings.gradle.kts \) "${FIND_ARGS[@]}" | head -n 1 || true)"
+          fi
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::Aucun projet Android (settings.gradle / settings.gradle.kts) trouvé"
+            find "$ROOT" -maxdepth 4 -not -path '*/.git/*' | head -n 100
+            exit 1
+          fi
+          ANDROID_DIR="$(cd "$(dirname "$SETTINGS")" && pwd)"
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+          echo "Projet Android détecté : $ANDROID_DIR"
+
+      - name: Injecter l'URL du serveur YoungBoy Engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$YBVPN_API_URL" ] && [ "$YBVPN_API_URL" != "$PLACEHOLDER_URL" ]; then
+            python3 - "$ANDROID_DIR" "$PLACEHOLDER_URL" "$YBVPN_API_URL" <<'PY'
+          import os, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          old, new = sys.argv[2], sys.argv[3]
+          skip = {"build", ".gradle", ".git", "node_modules"}
+          for p in root.rglob("*"):
+              if any(part in skip for part in p.parts) or not p.is_file():
+                  continue
+              if p.suffix.lower() not in {".kt", ".kts", ".java", ".xml", ".json", ".properties", ".gradle"}:
+                  continue
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              if old in txt:
+                  p.write_text(txt.replace(old, new), encoding="utf-8")
+                  print(f"URL injectée dans : {p}")
+          PY
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Go 1.24 (SlowDNS / Xray / Hysteria2)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      # Le SDK Android est déjà préinstallé sur ubuntu-latest (ANDROID_HOME).
+      # On évite android-actions/setup-android@v3 qui échoue sur le paquet obsolète 'tools'.
+      - name: Install Android SDK 35, Build Tools, CMake & NDK
+        shell: bash
+        run: |
+          set +o pipefail
+          SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
+          echo "sdkmanager : $SDKM"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          set -euo pipefail
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" "platform-tools" "cmake;3.22.1" "ndk;26.1.10909125"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+
+      - name: Install Native Build Tools (OpenSSL / OpenVPN)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential autoconf automake libtool pkg-config perl curl git python3 unzip
+
+      - name: Compile Native VPN Engines (OVPN, SlowDNS, Xray, Hysteria2, hev-socks5-tunnel)
+        shell: bash
+        run: |
+          set -euo pipefail
+          NATIVE_SCRIPT="$ANDROID_DIR/native/build_native_engines.sh"
+          PATCH_PY="$ANDROID_DIR/native/patch_openvpn_android.py"
+          if [ ! -f "$NATIVE_SCRIPT" ]; then
+            echo "::error::Script natif introuvable : $NATIVE_SCRIPT"
+            exit 1
+          fi
+          python3 - "$NATIVE_SCRIPT" "$PATCH_PY" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          txt = p.read_text(encoding="utf-8")
+          txt = txt.replace(
+              'git clone --depth 1 https://www.bamsoftware.com/git/dnstt.git "$DNSTT_DIR"',
+              'rm -rf "$DNSTT_DIR"; git clone https://www.bamsoftware.com/git/dnstt.git "$DNSTT_DIR"'
+          )
+          txt = txt.replace(
+              './Configure "$openssl_target" -D__ANDROID_API__=$API_LEVEL --prefix="$ssl_prefix" no-shared no-tests',
+              'unset CC CXX AR RANLIB STRIP LD; ./Configure "$openssl_target" -D__ANDROID_API__=$API_LEVEL -DOPENSSL_TLS_SECURITY_LEVEL=1 --prefix="$ssl_prefix" --libdir=lib no-shared no-tests'
+          )
+          txt = txt.replace('-ldflags="-s -w"', '-ldflags="-s -w -checklinkname=0"')
+          if "HAVE_LIBCAPNG" not in txt and "./configure \\" in txt:
+              ovpn_fix = (
+                  r'''    python3 -c 'import pathlib,re,sys; f=pathlib.Path(sys.argv[1]); t=f.read_text(); t=re.sub(r"as_fn_error \$\? .libcap-ng package not found[^\n]*","echo libcap-ng_skipped >&2",t); t=re.sub(r"OPTIONAL_LIBCAPNG_CFLAGS=[^\n]*","OPTIONAL_LIBCAPNG_CFLAGS=",t); t=re.sub(r"OPTIONAL_LIBCAPNG_LIBS=[^\n]*","OPTIONAL_LIBCAPNG_LIBS=",t); t=t.replace("#define HAVE_LIBCAPNG 1","/* HAVE_LIBCAPNG disabled */"); f.write_text(t)' "$ovpn_dir/configure"'''
+                  + "\n    ./configure \\"
+              )
+              txt = txt.replace("    ./configure \\", ovpn_fix, 1)
+          p.write_text(txt, encoding="utf-8")
+
+          pp = pathlib.Path(sys.argv[2])
+          if pp.is_file():
+              ptxt = pp.read_text(encoding="utf-8")
+              ptxt = ptxt.replace(
+                  "int mtu = tt->options.tun_mtu > 0 ? tt->options.tun_mtu : 1400;",
+                  "int mtu = 1400;"
+              )
+              pp.write_text(ptxt, encoding="utf-8")
+          PY
+          chmod +x "$NATIVE_SCRIPT"
+          bash "$NATIVE_SCRIPT"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          gradle-home-cache-cleanup: true
+
+      - name: Run Unit Tests & Build Debug/Release APK
+        shell: bash
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: |
+          set -euo pipefail
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          else
+            gradle --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          fi
+
+      - name: Sign Release APK (keystore secrets ou auto)
+        shell: bash
+        working-directory: ${{ env.ANDROID_DIR }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/dist-apk"
+          mkdir -p "$OUT"
+
+          DEBUG_APK="$(find . -path '*build/outputs/apk/debug/*.apk' | head -n 1 || true)"
+          RELEASE_APK="$(find . -path '*build/outputs/apk/release/*.apk' | head -n 1 || true)"
+          [ -n "$DEBUG_APK" ] && cp "$DEBUG_APK" "$OUT/YoungBoyVPN-debug.apk"
+          if [ -z "$RELEASE_APK" ]; then
+            echo "::error::APK release introuvable"
+            exit 1
+          fi
+
+          if [[ "$RELEASE_APK" != *unsigned* ]]; then
+            cp "$RELEASE_APK" "$OUT/YoungBoyVPN-release.apk"
+          else
+            if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+              echo "$KEYSTORE_B64" | base64 --decode > release.keystore
+              KS_PASS="$KEYSTORE_PASS"
+              KS_ALIAS="$KEY_ALIAS"
+              K_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+            else
+              echo "Pas de secrets Keystore : génération automatique d'un certificat de signature"
+              KS_PASS="$(openssl rand -hex 12)"
+              KS_ALIAS="youngboy"
+              K_PASS="$KS_PASS"
+              keytool -genkeypair -keystore release.keystore -alias "$KS_ALIAS" \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$KS_PASS" -keypass "$K_PASS" \
+                -dname "CN=YoungBoy VPN, OU=Mobile, O=YoungBoy, L=Paris, ST=IDF, C=FR"
+            fi
+            BT="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)"
+            "$BT/zipalign" -f -p 4 "$RELEASE_APK" "$OUT/aligned.apk"
+            "$BT/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass "pass:$KS_PASS" \
+              --ks-key-alias "$KS_ALIAS" \
+              --key-pass "pass:$K_PASS" \
+              --out "$OUT/YoungBoyVPN-release.apk" \
+              "$OUT/aligned.apk"
+            rm -f "$OUT/aligned.apk" release.keystore
+          fi
+          ls -lh "$OUT"
+
+      - name: Upload Android APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: youngboy-vpn-android-apk
+          path: dist-apk/*.apk
+          retention-days: 30
+
+  build-ios:
+    name: Build iOS (.ipa)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Dézipper et détecter le projet iOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="$ZIP_INPUT"
+          if [ -z "$ZIP" ] && [ ! -f "mobile/ios/project.yml" ]; then
+            ZIP="$(find . -maxdepth 4 -iname '*.zip' -not -path './.git/*' -not -path './_src/*' | sort | head -n 1 || true)"
+          fi
+          if [ -n "$ZIP" ] && [ -f "$ZIP" ]; then
+            echo "ZIP trouvé : $ZIP"
+            mkdir -p _src
+            unzip -q -o "$ZIP" -d _src || ditto -x -k "$ZIP" _src || python3 -m zipfile -e "$ZIP" _src
+            ROOT="_src"
+          else
+            echo "Utilisation directe des sources du dépôt (sans ZIP)"
+            ROOT="."
+          fi
+
+          FIND_ARGS=(-not -path '*/__MACOSX/*' -not -path '*/node_modules/*' -not -path '*/.git/*')
+          YML="$(find "$ROOT" -name project.yml "${FIND_ARGS[@]}" | grep -i ios | head -n 1 || true)"
+          if [ -z "$YML" ]; then
+            YML="$(find "$ROOT" -name project.yml "${FIND_ARGS[@]}" | head -n 1 || true)"
+          fi
+          if [ -z "$YML" ]; then
+            echo "::error::Aucun project.yml (XcodeGen) trouvé"
+            find "$ROOT" -maxdepth 4 -not -path '*/.git/*' | head -n 100
+            exit 1
+          fi
+          IOS_DIR="$(cd "$(dirname "$YML")" && pwd)"
+          echo "IOS_DIR=$IOS_DIR" >> "$GITHUB_ENV"
+          echo "Projet iOS détecté : $IOS_DIR"
+
+      - name: Injecter l'URL du serveur YoungBoy Engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$YBVPN_API_URL" ] && [ "$YBVPN_API_URL" != "$PLACEHOLDER_URL" ]; then
+            python3 - "$IOS_DIR" "$PLACEHOLDER_URL" "$YBVPN_API_URL" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          old, new = sys.argv[2], sys.argv[3]
+          for p in root.rglob("*"):
+              if not p.is_file() or p.suffix.lower() not in {".swift", ".plist", ".yml", ".entitlements"}:
+                  continue
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              if old in txt:
+                  p.write_text(txt.replace(old, new), encoding="utf-8")
+                  print(f"URL injectée dans : {p}")
+          PY
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build IPA (signé si secrets Apple, sinon non signé)
+        shell: bash
+        working-directory: ${{ env.IOS_DIR }}
+        env:
+          P12_B64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          P12_PASS: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROV_APP_B64: ${{ secrets.APPLE_PROVISIONING_APP_BASE64 }}
+          PROV_EXT_B64: ${{ secrets.APPLE_PROVISIONING_EXT_BASE64 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPORT_METHOD: ${{ vars.APPLE_EXPORT_METHOD || 'ad-hoc' }}
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/dist-ipa"
+          mkdir -p "$OUT"
+
+          generate_project() {
+            xcodegen generate
+            XCPROJ="$(ls -d *.xcodeproj | head -n 1)"
+            SCHEME="${XCPROJ%.xcodeproj}"
+            xcodebuild -resolvePackageDependencies -project "$XCPROJ" -scheme "$SCHEME"
+          }
+
+          if [ -n "$P12_B64" ] && [ -n "$PROV_APP_B64" ] && [ -n "$PROV_EXT_B64" ] && [ -n "$TEAM_ID" ]; then
+            echo "=== IPA SIGNÉ (certificat Apple Developer) ==="
+            KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 16)"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+            echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+            echo "$PROV_APP_B64" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+            echo "$PROV_EXT_B64" | base64 --decode > "$RUNNER_TEMP/ext.mobileprovision"
+            security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/app.plist"
+            security cms -D -i "$RUNNER_TEMP/ext.mobileprovision" > "$RUNNER_TEMP/ext.plist"
+
+            APP_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/app.plist")
+            EXT_UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/ext.plist")
+            APP_NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/app.plist")
+            EXT_NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/ext.plist")
+            SIGN_ID=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+
+            cp "$RUNNER_TEMP/app.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$APP_UUID.mobileprovision"
+            cp "$RUNNER_TEMP/ext.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$EXT_UUID.mobileprovision"
+
+            python3 - "$TEAM_ID" "$SIGN_ID" "$APP_NAME" "$EXT_NAME" <<'PY'
+          import sys, pathlib
+          team_id, sign_id, app_name, ext_name = sys.argv[1:5]
+          p = pathlib.Path("project.yml")
+          txt = p.read_text()
+          def block(spec):
+              return (f"        DEVELOPMENT_TEAM: {team_id}\n"
+                      f"        CODE_SIGN_STYLE: Manual\n"
+                      f"        CODE_SIGN_IDENTITY: \"{sign_id}\"\n"
+                      f"        PROVISIONING_PROFILE_SPECIFIER: \"{spec}\"\n")
+          ext_line = "        PRODUCT_BUNDLE_IDENTIFIER: com.youngboy.vpn.PacketTunnelExtension\n"
+          app_line = "        PRODUCT_BUNDLE_IDENTIFIER: com.youngboy.vpn\n"
+          txt = txt.replace(ext_line, ext_line + block(ext_name))
+          txt = txt.replace(app_line, app_line + block(app_name))
+          p.write_text(txt)
+          PY
+
+            generate_project
+
+            xcodebuild archive \
+              -project "$XCPROJ" \
+              -scheme "$SCHEME" \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -archivePath "$RUNNER_TEMP/App.xcarchive"
+
+            cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>$EXPORT_METHOD</string>
+            <key>teamID</key>
+            <string>$TEAM_ID</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.youngboy.vpn</key>
+              <string>$APP_UUID</string>
+              <key>com.youngboy.vpn.PacketTunnelExtension</key>
+              <string>$EXT_UUID</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+              -exportPath "$OUT"
+
+            security delete-keychain "$KEYCHAIN_PATH" || true
+          else
+            echo "=== Secrets Apple absents : IPA NON SIGNÉ ==="
+            generate_project
+            LOG="$RUNNER_TEMP/xcbuild.log"
+            xcodebuild build \
+              -project "$XCPROJ" \
+              -scheme "$SCHEME" \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGN_ENTITLEMENTS="" > "$LOG" 2>&1 || {
+                echo "===== ERREURS DE COMPILATION ====="
+                grep -E "error:" "$LOG" | sort -u | head -n 40
+                tail -n 60 "$LOG"
+                exit 1
+              }
+
+            APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 2 -name '*.app' -type d | head -n 1 || true)"
+            if [ -z "$APP_PATH" ]; then
+              echo "::error::.app introuvable après compilation"
+              exit 1
+            fi
+            mkdir -p "$RUNNER_TEMP/Payload"
+            cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+            (cd "$RUNNER_TEMP" && zip -qry "$OUT/YoungBoyVPN-unsigned.ipa" Payload)
+          fi
+          ls -lh "$OUT"
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: youngboy-vpn-ios-ipa
+          path: dist-ipa/*.ipa
+          retention-days: 30

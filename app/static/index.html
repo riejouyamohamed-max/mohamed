@@ -1,0 +1,2245 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YoungBoy Engine · Tunnel SSH &amp; Bot Automation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth Lock Gate (Unauthenticated State Only) -->
+  <section id="auth-gate" class="auth-gate">
+    <div id="yb-access-panel" class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" width="36" height="36">
+            <path d="M18 3L5 8.5V17.5C5 25.5 10.6 31.8 18 34C25.4 31.8 31 25.5 31 17.5V8.5L18 3Z" fill="url(#ybLogoGrad)" stroke="#60a5fa" stroke-width="1.5"/>
+            <rect x="13" y="16" width="10" height="8" rx="2" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+            <path d="M15 16V13.5C15 11.8 16.3 10.5 18 10.5C19.7 10.5 21 11.8 21 13.5V16" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="ybLogoGrad" x1="5" y1="3" x2="31" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#3b82f6"/>
+                <stop offset="1" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>YoungBoy Engine</h1>
+          <p id="yb-access-sub" class="panel-sub">Vérification de la session en cours...</p>
+        </div>
+      </div>
+
+      <div id="yb-setup-box" hidden>
+        <form id="yb-setup-form" class="auth-form">
+          <div class="field">
+            <label for="yb-setup-user">Identifiant Admin</label>
+            <input id="yb-setup-user" name="username" type="text" required value="admin" minlength="3" maxlength="32" />
+          </div>
+          <div class="field">
+            <label for="yb-setup-pass">Mot de passe Admin (6 car. min)</label>
+            <input id="yb-setup-pass" name="password" type="password" required minlength="6" placeholder="Choisissez votre mot de passe" />
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Activer le compte Administrateur</button>
+        </form>
+      </div>
+
+      <div id="yb-login-box" hidden>
+        <form id="yb-login-form" class="auth-form">
+          <div class="field">
+            <label for="yb-login-user">Identifiant (Admin, Adjoint ou Utilisateur Telegram)</label>
+            <input id="yb-login-user" name="username" type="text" required placeholder="Votre identifiant" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="yb-login-pass">Mot de passe</label>
+            <input id="yb-login-pass" name="password" type="password" required placeholder="Mot de passe" autocomplete="current-password" />
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Se connecter</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated SaaS Workspace -->
+  <div id="app-workspace" class="saas-shell" hidden>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Menu principal">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" width="34" height="34">
+            <path d="M18 3L5 8.5V17.5C5 25.5 10.6 31.8 18 34C25.4 31.8 31 25.5 31 17.5V8.5L18 3Z" fill="url(#ybSideGrad)" stroke="#60a5fa" stroke-width="1.5"/>
+            <rect x="13" y="16" width="10" height="8" rx="2" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5"/>
+            <path d="M15 16V13.5C15 11.8 16.3 10.5 18 10.5C19.7 10.5 21 11.8 21 13.5V16" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="ybSideGrad" x1="5" y1="3" x2="31" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#3b82f6"/>
+                <stop offset="1" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">YoungBoy Engine</div>
+          <div class="brand-sub">Accès sécurisé · Tunnel SSH</div>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Navigation">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+          <span>Tableau de bord</span>
+        </button>
+        <button type="button" class="nav-item" data-view="create">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span>Créer un Compte</span>
+        </button>
+        <button type="button" class="nav-item" data-view="accounts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Mes Comptes</span>
+        </button>
+        <button type="button" class="nav-item" data-view="configs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/></svg>
+          <span>Mes Configs</span>
+        </button>
+        <button id="nav-tunnels" type="button" class="nav-item" data-view="tunnels" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 2L4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>NPV &amp; DarkTunnel</span>
+        </button>
+        <button id="nav-proxies" type="button" class="nav-item" data-view="proxies">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span>Proxys &amp; Sessions</span>
+        </button>
+        <button id="nav-supervision" type="button" class="nav-item" data-view="supervision">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>
+          <span>Supervision</span>
+        </button>
+        <button id="nav-usage" type="button" class="nav-item" data-view="usage">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 19h16M7 16V9m5 7V5m5 11v-5"/></svg>
+          <span>Consommation</span>
+        </button>
+        <button id="nav-adjoints" type="button" class="nav-item" data-view="adjoints" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z"/></svg>
+          <span>Adjoints &amp; Quotas</span>
+        </button>
+        <button id="nav-mobilebuild" type="button" class="nav-item" data-view="mobilebuild" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2M9 7l3-2 3 2M12 5v8"/></svg>
+          <span>Build APK / Mobile</span>
+        </button>
+        <button id="nav-telegram" type="button" class="nav-item" data-view="telegram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          <span>Bot Telegram</span>
+        </button>
+        <button id="nav-logs" type="button" class="nav-item" data-view="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Journal &amp; Activité</span>
+        </button>
+        <button id="btn-yb-logout-side" type="button" class="nav-item nav-logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span>Déconnexion</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-status-card">
+          <div class="status-row">
+            <span class="dot-indicator" id="side-status-dot"></span>
+            <span id="runner-state-text" class="status-label">Moteur prêt</span>
+          </div>
+          <div id="runner-step-text" class="muted-meta">En attente d'instruction</div>
+          <div id="telegram-sidebar-status" class="muted-meta" style="margin-top:4px;">Telegram : —</div>
+          <button id="btn-fb-auth-side" class="btn btn-secondary btn-sm btn-full" type="button" style="margin-top:10px;">Connexion Cloud</button>
+        </div>
+        <div class="sidebar-legal">
+          <div id="storage-mode-text">Base locale + Firestore</div>
+          <div id="env-summary" class="muted-meta">Node.js Engine</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="icon-btn" type="button" aria-label="Ouvrir le menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="topbar-breadcrumb">
+            <span id="current-view-title" class="view-title">Tableau de bord</span>
+            <span class="engine-status-inline">
+              <span class="dot-indicator online"></span>
+              <span id="topbar-engine-status">En ligne</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="topbar-action" class="topbar-right">
+          <span id="yb-who" class="user-chip"></span>
+          <button id="btn-top-action" class="btn btn-primary" type="button">Créer un compte</button>
+          <button id="btn-yb-logout" class="btn btn-ghost" type="button">Déconnexion</button>
+        </div>
+      </header>
+
+      <main class="main-viewport">
+        <section id="alert-banner" class="alert-banner" hidden role="alert">
+          <div class="alert-head">
+            <strong id="alert-title">Notification</strong>
+            <button id="alert-close" class="btn-ghost" type="button">Fermer</button>
+          </div>
+          <p id="alert-body"></p>
+        </section>
+
+        <!-- VIEW 1: DASHBOARD OVERVIEW -->
+        <section id="view-dashboard" class="view-section">
+          <div class="hero-banner">
+            <div class="hero-copy">
+              <h2 id="hero-welcome-title">Bienvenue sur votre espace !</h2>
+              <p>Gérez vos comptes SSH, sélectionnez vos constantes d'hôtes et exportez vos configurations .npvs et .dark en quelques secondes.</p>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <svg viewBox="0 0 220 110" fill="none" width="210" height="105">
+                <rect x="24" y="16" width="96" height="22" rx="6" fill="#0f172a" fill-opacity="0.72" stroke="#60a5fa" stroke-opacity="0.5"/>
+                <rect x="24" y="44" width="96" height="22" rx="6" fill="#0f172a" fill-opacity="0.72" stroke="#60a5fa" stroke-opacity="0.5"/>
+                <rect x="24" y="72" width="96" height="22" rx="6" fill="#0f172a" fill-opacity="0.72" stroke="#60a5fa" stroke-opacity="0.5"/>
+                <circle cx="38" cy="27" r="3" fill="#4ade80"/><circle cx="38" cy="55" r="3" fill="#38bdf8"/><circle cx="38" cy="83" r="3" fill="#818cf8"/>
+                <path d="M156 14L196 30V58C196 80 179 97 156 104C133 97 116 80 116 58V30L156 14Z" fill="url(#heroShield)" stroke="#93c5fd" stroke-width="2"/>
+                <rect x="144" y="54" width="24" height="19" rx="4" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.8"/>
+                <path d="M149 54V48C149 44.1 152.1 41 156 41C159.9 41 163 44.1 163 48V54" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="heroShield" x1="116" y1="14" x2="196" y2="104" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#38bdf8" stop-opacity="0.85"/>
+                    <stop offset="1" stop-color="#4f46e5" stop-opacity="0.9"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <div id="dash-persistence-alert" class="summary-callout" style="margin-bottom: 16px; border-color: rgba(251, 191, 36, 0.55); background: rgba(120, 53, 15, 0.2);" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong>Sauvegarde Cloud recommandée (hors persistance permanente)</strong>
+                <p style="margin:4px 0 0;">Le stockage local est réinitialisé à chaque republication. Connectez PostgreSQL/Supabase ou votre compte Google Cloud Firestore pour conserver définitivement vos adjoints, comptes et configs.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-dash-go-pg" type="button" class="btn btn-primary btn-sm">Configurer PostgreSQL</button>
+                <button id="btn-dash-go-cloud" type="button" class="btn btn-secondary btn-sm">Connexion Google Cloud</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div class="kpi-value tabular-nums" id="kpi-adjoints">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-label" id="kpi-adjoints-label">Adjoints</span>
+                <span class="kpi-delta" id="kpi-adjoints-sub">Comptes équipe</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <div class="kpi-value tabular-nums" id="kpi-accounts">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-label">Comptes SSH actifs</span>
+                <span class="kpi-delta ok" id="kpi-accounts-sub">Stockés 4j</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+              </div>
+              <div class="kpi-value tabular-nums" id="kpi-configs">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-label">Configs .npvs / .dark</span>
+                <span class="kpi-delta" id="kpi-configs-sub">Host: m.batch.com</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon kpi-indigo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>
+              </div>
+              <div class="kpi-value tabular-nums" id="kpi-proxies">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-label" id="kpi-proxies-label">Proxys disponibles</span>
+                <span class="kpi-delta" id="kpi-best-server">Pool prêt</span>
+              </div>
+            </div>
+
+            <div id="kpi-connected-card" class="kpi-card" hidden>
+              <div class="kpi-icon kpi-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              </div>
+              <div class="kpi-value tabular-nums" id="kpi-connected">0</div>
+              <div class="kpi-footer">
+                <span class="kpi-label">Utilisateurs connectés</span>
+                <span class="kpi-delta ok" id="kpi-connected-sub">0 session(s) active(s)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-mid-grid">
+            <article class="panel chart-panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" width="18" height="18"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                  <h2>Statistiques de création</h2>
+                </div>
+                <select id="chart-range-select" class="compact-select" aria-label="Période du graphique">
+                  <option value="7">7 derniers jours</option>
+                  <option value="4">4 derniers jours</option>
+                </select>
+              </div>
+              <div id="activity-chart-wrap" class="chart-wrap">
+                <svg id="activity-chart-svg" viewBox="0 0 560 200" width="100%" height="200" role="img" aria-label="Courbe des créations récentes"></svg>
+              </div>
+            </article>
+
+            <article class="panel quick-actions-panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" width="18" height="18"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <h2>Actions rapides</h2>
+                </div>
+              </div>
+              <div class="quick-grid">
+                <button type="button" class="quick-tile tile-green" data-go-view="create">
+                  <span class="tile-icon">+</span>
+                  <span>Créer un compte</span>
+                </button>
+                <button type="button" class="quick-tile tile-blue" data-go-view="configs">
+                  <span class="tile-icon">⚙</span>
+                  <span>Gérer les configs</span>
+                </button>
+                <button id="btn-quick-role" type="button" class="quick-tile tile-indigo" data-go-view="adjoints">
+                  <span class="tile-icon">👥</span>
+                  <span id="quick-role-label">Gérer les adjoints</span>
+                </button>
+                <button id="btn-quick-export" type="button" class="quick-tile tile-amber" data-auth-dl="/api/project/export-zip" data-filename="youngboy-engine-fixed_8-2.zip">
+                  <span class="tile-icon">↓</span>
+                  <span id="quick-export-label">Télécharger Projet</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <article id="dash-live-card" class="panel" style="margin-bottom: 18px;" hidden>
+            <div class="card-head">
+              <div class="card-title-row">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" width="18" height="18"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                <h2>Débit temps réel &amp; Utilisateurs connectés</h2>
+              </div>
+              <div class="btn-group" style="align-items:center;">
+                <span class="badge-role" id="dash-live-count">0 connecté(s)</span>
+                <span class="sup-badge sup-connected tabular-nums" id="dash-live-dl">↓ 0.00 Mbps</span>
+                <span class="sup-badge usage-badge-ok tabular-nums" id="dash-live-ul">↑ 0.00 Mbps</span>
+              </div>
+            </div>
+            <p class="panel-sub" style="margin: 0 0 10px;">Comptage en direct des sessions YoungBoy App, Serveur UDP Custom / ZIVPN et agents VPS HMAC (les imports NPV Tunnel / DarkTunnel vers des serveurs Danael externes ne remontent aucune télémétrie).</p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Compte</th>
+                    <th>Serveur / Moteur</th>
+                    <th class="num">Débit ↓ / ↑</th>
+                    <th class="num">Ping</th>
+                    <th class="num">Session / Total</th>
+                    <th>Statut</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-live-tbody">
+                  <tr><td colspan="6" class="empty-cell">Aucune session temps réel active.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="dashboard-bot-grid">
+            <article class="panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                  <h2>Activité récente</h2>
+                </div>
+                <button id="btn-recent-see-all" type="button" class="link-btn" data-go-view="logs">Voir tout →</button>
+              </div>
+              <div id="recent-activity-list" class="timeline-list">
+                <div class="empty-box">Aucune activité enregistrée pour le moment.</div>
+              </div>
+            </article>
+
+            <article class="panel role-space-panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" width="18" height="18"><path d="M3 18h18M5 14l2-8 5 4 5-4 2 8H5z"/></svg>
+                  <h2 id="yb-role-title">Votre Espace</h2>
+                </div>
+              </div>
+              <div class="role-space-card">
+                <div class="role-space-text">
+                  <strong id="role-space-headline">Espace sécurisé et isolé</strong>
+                  <p id="yb-role-desc">Gérez vos comptes SSH, vos exports .npvs / .dark et vos paramètres en toute simplicité.</p>
+                  <button id="btn-role-space-go" type="button" class="btn btn-primary" data-go-view="configs">Accéder à mes configs →</button>
+                </div>
+                <div class="role-space-art" aria-hidden="true">
+                  <svg viewBox="0 0 110 110" fill="none" width="104" height="104">
+                    <circle cx="55" cy="36" r="16" fill="#6366f1" fill-opacity="0.35" stroke="#a5b4fc" stroke-width="1.8"/>
+                    <path d="M26 92c2-16 14-26 29-26s27 10 29 26" fill="#4f46e5" fill-opacity="0.4" stroke="#818cf8" stroke-width="1.8" stroke-linecap="round"/>
+                    <rect x="34" y="64" width="42" height="26" rx="4" fill="#0f172a" stroke="#60a5fa" stroke-width="1.6"/>
+                    <circle cx="55" cy="77" r="3" fill="#38bdf8"/>
+                  </svg>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 2: CREATE ACCOUNT -->
+        <section id="view-create" class="view-section" hidden>
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Créer un compte SSH Danael.fun</h2>
+                <p class="panel-sub">Laissez les champs vides pour générer automatiquement via les proxys disponibles, et choisissez le SSH Host d'export (.npvs / .dark).</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-auto-create" class="btn btn-primary" type="button">Créer automatiquement</button>
+                <button id="btn-stop" class="btn btn-danger" type="button" disabled>Arrêter</button>
+              </div>
+            </div>
+
+            <form id="run-config-form" class="form-grid">
+              <div class="field">
+                <label for="input-username">Nom d'utilisateur (optionnel)</label>
+                <input id="input-username" type="text" maxlength="12" pattern="[a-zA-Z0-9]{3,12}" placeholder="Auto-généré si vide" />
+              </div>
+              <div class="field">
+                <label for="input-password">Mot de passe (optionnel)</label>
+                <input id="input-password" type="text" minlength="5" placeholder="Auto-généré si vide" />
+              </div>
+              <div class="field">
+                <label for="select-server">Serveur cible</label>
+                <select id="select-server">
+                  <option value="auto">Automatique (meilleur serveur)</option>
+                  <option value="usa">USA · Miami</option>
+                  <option value="uk">Royaume-Uni · Londres</option>
+                  <option value="mexico">Mexique · Monterrey</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="export-sshhost-create">SSH Host d'export (.npvs / .dark)</label>
+                <select id="export-sshhost-create">
+                  <option value="m.batch.com">m.batch.com</option>
+                  <option value="abessvpn.pagnol.xyz">abessvpn.pagnol.xyz</option>
+                  <option value="www.peddygist.com">www.peddygist.com</option>
+                </select>
+              </div>
+            </form>
+
+            <div id="create-loop-bar" class="loop-bar" hidden>
+              <div>
+                <strong>Boucle multi-comptes SSH (Admin &amp; Adjoints)</strong>
+                <div class="muted-meta">Enchaîne plusieurs créations avec rotation IP/proxy vierge et respect automatique de vos quotas.</div>
+              </div>
+              <div class="loop-controls">
+                <label for="batch-count-input" class="muted-meta" style="font-weight:600;">Nombre :</label>
+                <input id="batch-count-input" class="inline-num-input compact-w" type="number" min="1" max="20" value="3" aria-label="Nombre de comptes à créer en boucle" />
+                <button id="btn-run-create-loop" class="btn btn-secondary btn-sm" type="button">Lancer la boucle SSH</button>
+              </div>
+            </div>
+
+            <details id="create-advanced-accordion" class="config-accordion">
+              <summary>Options avancées (session manuelle &amp; test des serveurs CloudFront)</summary>
+              <div class="form-grid" style="margin-top: 12px;">
+                <div class="field">
+                  <label for="select-session">Session réseau manuelle</label>
+                  <select id="select-session" required></select>
+                </div>
+                <div class="field field-submit" style="flex-direction: row; align-items: flex-end; gap: 8px;">
+                  <button id="btn-start" class="btn btn-secondary" type="button">Tester session choisie</button>
+                  <button id="btn-test-servers" class="btn btn-secondary" type="button">Tester serveurs</button>
+                  <button id="btn-quick-probe" class="btn btn-ghost" type="button">Sonde rapide</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Serveur</th>
+                      <th>Adresse CloudFront</th>
+                      <th class="num">Ping / Stabilité</th>
+                      <th class="num">Débit réel</th>
+                      <th class="num">Score Smart</th>
+                      <th>État / Qualité</th>
+                    </tr>
+                  </thead>
+                  <tbody id="servers-tbody">
+                    <tr><td colspan="6" class="empty-cell">Cliquez sur « Tester serveurs » pour évaluer le débit et la stabilité Smart Server.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+
+            <div id="latest-account-box" class="latest-result-box" hidden>
+              <div class="latest-result-head">
+                <div>
+                  <strong id="latest-result-title">Compte généré avec succès</strong>
+                  <div id="latest-result-meta" class="muted-meta"></div>
+                </div>
+                <button id="btn-copy-latest-all" class="btn btn-secondary" type="button">Tout copier</button>
+              </div>
+              <div id="latest-result-kv" class="kv-list latest-kv"></div>
+              <div id="latest-result-actions" class="account-actions"></div>
+              <details class="config-accordion" style="margin-top: 10px; margin-bottom: 0;">
+                <summary>Afficher la réponse brute Danael.fun</summary>
+                <pre id="latest-result-raw" class="raw-result-pre"></pre>
+              </details>
+            </div>
+          </article>
+
+          <article id="mobile-catalog-card" class="panel" style="margin-top: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Catalogue Serveurs &amp; Tweaks Mobile (OVPN / SSH / SlowDNS / UDP / V2Ray / WRG)</h2>
+                <p class="panel-sub" id="mobile-catalog-meta">Chargement du catalogue embarqué...</p>
+              </div>
+              <div class="btn-group">
+                <select id="mobile-catalog-proto-filter" class="compact-select" aria-label="Filtrer par protocole">
+                  <option value="ALL">Tous protocoles</option>
+                  <option value="WRG">WRG (Orange WireGuard WS)</option>
+                  <option value="OVPN">OVPN (CloudFront / Direct)</option>
+                  <option value="SSH">SSH / Payload</option>
+                  <option value="SLOWDNS">SlowDNS (DNSTT)</option>
+                  <option value="UDP">UDP Custom</option>
+                  <option value="V2RAY">V2Ray (VMess/VLESS)</option>
+                </select>
+                <button id="btn-refresh-mobile-catalog" type="button" class="btn btn-secondary btn-sm">Actualiser</button>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-bottom: 12px;">
+              <div class="field">
+                <label for="mobile-tweak-select">Tweak réseau à tester (ex: Cameroun Orange / MTN / Camtel)</label>
+                <select id="mobile-tweak-select">
+                  <option value="-1">Direct (sans tweak HTTP)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mobile-server-select">Serveur cible du catalogue</label>
+                <select id="mobile-server-select"></select>
+              </div>
+              <div class="field field-submit" style="flex-direction: row; align-items: flex-end; gap: 8px;">
+                <button id="btn-test-mobile-catalog" type="button" class="btn btn-primary btn-sm">Tester connectivité réelle</button>
+              </div>
+            </div>
+
+            <div id="mobile-test-result" class="summary-callout" style="margin-bottom: 12px;" hidden>
+              <strong id="mobile-test-title">Résultat sonde réseau</strong>
+              <div id="mobile-test-detail" class="muted-meta"></div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Serveur</th>
+                    <th>Protocole</th>
+                    <th>Hôte(s) / NS</th>
+                    <th>Ports</th>
+                    <th>Mode / Détails</th>
+                    <th>Test</th>
+                  </tr>
+                </thead>
+                <tbody id="mobile-catalog-tbody">
+                  <tr><td colspan="6" class="empty-cell">Chargement du catalogue...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 3: ACCOUNTS -->
+        <section id="view-accounts" class="view-section" hidden>
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Mes Comptes SSH</h2>
+                <p class="panel-sub">Sélectionnez le SSH Host utilisé pour les boutons d'export .npvs et .dark.</p>
+              </div>
+              <div class="btn-group" style="align-items: center;">
+                <select id="export-sshhost-accounts" class="compact-select" aria-label="SSH Host pour export">
+                  <option value="m.batch.com">Host : m.batch.com</option>
+                  <option value="abessvpn.pagnol.xyz">Host : abessvpn.pagnol.xyz</option>
+                  <option value="www.peddygist.com">Host : www.peddygist.com</option>
+                </select>
+                <button id="btn-fb-auth" class="btn btn-primary" type="button">Connexion Google Cloud</button>
+                <button id="btn-fb-sync" class="btn btn-secondary" type="button" hidden>Synchroniser Firestore</button>
+                <button id="btn-fb-restore" class="btn btn-ghost" type="button" hidden>Restaurer Cloud</button>
+                <button class="btn btn-secondary" type="button" data-auth-dl="/api/accounts/export?format=json" data-filename="danael_accounts.json">JSON</button>
+                <button class="btn btn-secondary" type="button" data-auth-dl="/api/accounts/export?format=csv" data-filename="danael_accounts.csv">CSV</button>
+                <button class="btn btn-secondary" type="button" data-auth-dl="/api/accounts/export?format=txt" data-filename="danael_accounts.txt">TXT</button>
+              </div>
+            </div>
+
+            <div id="fb-sync-callout" class="summary-callout">
+              <strong id="fb-sync-title">Base Cloud Firestore prête</strong>
+              <p id="fb-sync-detail">Connectez votre compte Google pour sauvegarder automatiquement vos comptes et configurations dans Firestore.</p>
+            </div>
+
+            <div id="accounts-empty" class="empty-box" hidden>
+              Aucun compte enregistré. Créez votre premier compte depuis « Créer un Compte ».
+            </div>
+
+            <div id="accounts-summary-wrap" class="table-wrap" style="margin-bottom: 16px;" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th>Nom d'utilisateur</th>
+                    <th>Mot de passe</th>
+                    <th>Serveur</th>
+                    <th>Ports</th>
+                    <th>Expiration</th>
+                    <th>IP sortie</th>
+                    <th>Exports</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-summary-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="accounts-list" class="accounts-grid"></div>
+          </article>
+        </section>
+
+        <!-- VIEW 4: CONFIGS (.NPVS / .DARK) -->
+        <section id="view-configs" class="view-section" hidden>
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Générateur .npvs &amp; .dark (YoungBoy Engine)</h2>
+                <p class="panel-sub">Choisissez votre constante SSH Host (`m.batch.com`, `abessvpn.pagnol.xyz`, `www.peddygist.com`), injectez vos identifiants SSH et exportez.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-open-mobilebuild" class="btn btn-primary" type="button" data-go-view="mobilebuild" hidden>Compiler APK</button>
+                <button id="btn-download-zip" class="btn btn-secondary" type="button" data-auth-dl="/api/project/export-zip" data-filename="youngboy-engine-fixed_8-2.zip">Télécharger Projet (.zip)</button>
+                <button id="btn-sample-npvs" class="btn btn-ghost" type="button" data-auth-dl="/api/test-samples/npvs" data-filename="test_sample.npvs">Test .npvs</button>
+                <button id="btn-sample-dark" class="btn btn-ghost" type="button" data-auth-dl="/api/test-samples/dark" data-filename="test_sample.dark">Test .dark</button>
+              </div>
+            </div>
+
+            <form id="yb-profile-form" class="form-grid">
+              <input id="yb-p-source-id" name="sourceAccountId" type="hidden" value="" />
+              <div class="field" style="grid-column: span 2;">
+                <label for="yb-ssh-source">Pré-remplir depuis un compte SSH existant</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <select id="yb-ssh-source" style="flex:1;min-width:200px;">
+                    <option value="">-- Saisie manuelle ou sélectionnez un compte SSH --</option>
+                  </select>
+                  <button id="btn-yb-autofill-ssh" class="btn btn-secondary" type="button">Dernier SSH</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="yb-p-label">Nom de la config</label>
+                <input id="yb-p-label" name="label" type="text" required placeholder="Ex: YoungBoy Tunnel" />
+              </div>
+              <div class="field">
+                <label for="yb-p-app">Format d'export</label>
+                <select id="yb-p-app" name="app">
+                  <option value="npvs">NPV Tunnel (.npvs)</option>
+                  <option value="dark">DarkTunnel (.dark)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="yb-sshhost-preset">Choix SSH Host (constante)</label>
+                <select id="yb-sshhost-preset">
+                  <option value="m.batch.com">m.batch.com (Défaut)</option>
+                  <option value="abessvpn.pagnol.xyz">abessvpn.pagnol.xyz</option>
+                  <option value="www.peddygist.com">www.peddygist.com</option>
+                  <option value="__custom__">Autre hôte personnalisé...</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="yb-p-sshhost">Hôte SSH actif</label>
+                <input id="yb-p-sshhost" name="sshhost" type="text" required value="m.batch.com" placeholder="m.batch.com" />
+              </div>
+              <div class="field">
+                <label for="yb-p-front">Domaine frontal (Payload Host)</label>
+                <input id="yb-p-front" name="front" type="text" required value="m.batch.com" placeholder="m.batch.com" />
+              </div>
+              <div class="field">
+                <label for="yb-p-port">Port SSH</label>
+                <input id="yb-p-port" name="port" type="number" min="1" max="65535" value="80" />
+              </div>
+
+              <div class="field">
+                <label for="yb-p-sshuser">SSH Username</label>
+                <input id="yb-p-sshuser" name="sshuser" type="text" required placeholder="danaelssh-..." />
+              </div>
+              <div class="field">
+                <label for="yb-p-sshpass">SSH Password</label>
+                <input id="yb-p-sshpass" name="sshpass" type="password" required placeholder="Mot de passe SSH" />
+              </div>
+              <div class="field">
+                <label for="yb-p-dist">CloudFront (serveur du compte)</label>
+                <input id="yb-p-dist" name="distribution" type="text" required placeholder="d16l6nb4do0zu4.cloudfront.net" />
+              </div>
+              <div class="field">
+                <label for="yb-p-backend">Backend (constant)</label>
+                <input id="yb-p-backend" name="backend" type="text" required value="crashlyticsreports-pa.googleapis.com" />
+              </div>
+
+              <details class="config-accordion" style="grid-column: 1 / -1; margin-bottom: 4px;">
+                <summary>Payload natif ([crlf], [host], [ua] et constantes préservés)</summary>
+                <div class="field" style="margin-top: 10px;">
+                  <label for="yb-p-payload">Modèle de Payload</label>
+                  <textarea id="yb-p-payload" name="payloadTemplate" rows="3">GET / HTTP/1.1[crlf]FoxNews.com;www.epicgames.com;us.shop.battle.net;unity3d.com;www.icloud.com;www.bing.com;www.samsung.com;store.nintendo.com.br;www.garena.com;n41-06-05.opera-mini.net[crlf]Host: {front}[crlf][crlf]X / HTTP/1.1[crlf]FoxNews.com;www.epicgames.com;us.shop.battle.net;unity3d.com;www.icloud.com;www.bing.com;www.samsung.com;store.nintendo.com.br;www.garena.com;n41-06-05.opera-mini.net[crlf]Host: [host][crlf][crlf]GET /tieme HTTP/1.1[crlf]Host: {distribution}[crlf]Backend: {backend}[crlf]Upgrade: websocket[crlf]Connection: Upgrade[crlf]User-agent:[ua][crlf][crlf]</textarea>
+                </div>
+              </details>
+
+              <div class="field field-submit" style="grid-column: 1 / -1;">
+                <button class="btn btn-primary" type="submit">Enregistrer &amp; Générer (.npvs / .dark — expire 4j)</button>
+              </div>
+            </form>
+
+            <h3 class="sub-heading">Configurations actives (.npvs / .dark)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Format</th>
+                    <th>SSH / Host</th>
+                    <th>Propriétaire</th>
+                    <th>Expire le</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="yb-profiles-tbody">
+                  <tr><td colspan="6" class="empty-cell">Aucune configuration enregistrée.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="vpn-codes-preview" class="summary-callout" style="margin-top: 16px;" hidden>
+              <strong id="vpn-codes-title">Codes d'importation Mobile (Android / iOS)</strong>
+              <p style="margin: 6px 0; font-size: 0.9em; opacity: 0.9;">
+                Utilisez le <strong>Code Online</strong> (synchronisé au serveur) ou le <strong>Code Offline</strong> (fonctionnel sans internet) dans l'application YoungBoy VPN.
+              </p>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <input id="vpn-online-code-out" type="text" readonly style="flex:1;min-width:220px;" />
+                  <button id="btn-copy-online-code" class="btn btn-primary btn-sm" type="button">Copier Code Online</button>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <input id="vpn-offline-code-out" type="text" readonly style="flex:1;min-width:220px;" />
+                  <button id="btn-copy-offline-code" class="btn btn-secondary btn-sm" type="button">Copier Code Offline</button>
+                </div>
+              </div>
+            </div>
+
+            <details class="config-accordion" style="margin-top: 16px;">
+              <summary>Importer un fichier .npvs, .dark ou un Code Online / Offline</summary>
+              <form id="vpn-import-form" style="margin-top: 12px;">
+                <div class="field">
+                  <label for="vpn-import-input">Collez un contenu .npvs (NPVO1...), .dark (darktunnel://...), ybvpn://online/... ou ybvpn://offline/...</label>
+                  <textarea id="vpn-import-input" rows="3" required placeholder="ybvpn://offline/... ou darktunnel://... ou NPVO1..."></textarea>
+                </div>
+                <div class="btn-group" style="margin-top: 10px;">
+                  <button class="btn btn-primary" type="submit">Importer dans mon espace</button>
+                  <label class="btn btn-secondary" style="cursor:pointer;">
+                    Charger fichier (.npvs / .dark)
+                    <input id="vpn-import-file" type="file" accept=".npvs,.dark,.txt" hidden />
+                  </label>
+                </div>
+              </form>
+            </details>
+          </article>
+
+          <article class="panel" style="margin-top: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Serveur UDP Réel, UDP Request &amp; Générateur ZIVPN</h2>
+                <p class="panel-sub">Séparé des comptes SSH Danael. <strong>Étape 1 :</strong> configurez l’<strong>IP publique IPv4</strong> (ou domaine) de votre VPS Linux (cette app web Cloud Run ne peut pas recevoir d’UDP brut). <strong>Étape 2 :</strong> définissez les ports UDP (<code>6000-19999</code>) et créez le compte <strong>UDP Custom / ZIVPN</strong> ou exportez les paramètres <strong>SocksIP</strong>.</p>
+                <p id="hys-app-server-info" class="muted-meta" style="margin-top:6px;">Étape 1 — Serveur UDP : détection en cours...</p>
+                <p id="vps-cloudrun-warning" class="muted-meta" style="margin-top:4px; color:#fbbf24;" hidden>⚠️ <strong>Impossible d’utiliser l’URL de cette app Web (.run.app / AI Studio) comme serveur UDP</strong> : le proxy HTTPS Cloud Run bloque tout le trafic UDP brut (ports <code>6000-19999</code>, <code>5667</code>, <code>41234</code>). Pour SocksIP (<code>Server IP</code>) ou ZIVPN, renseignez à l’<strong>Étape 1</strong> l’<strong>IPv4 publique d’un VPS Ubuntu/Debian</strong>.</p>
+              </div>
+            </div>
+
+            <div id="udp-step1-status-banner" class="summary-callout" style="margin-bottom: 12px;" hidden>
+              <strong id="udp-step1-status-title">Étape 1 — État du Serveur UDP</strong>
+              <div id="udp-step1-status-detail" class="muted-meta">Vérification du serveur UDP...</div>
+            </div>
+
+            <div id="udp-vps-settings-card" class="summary-callout" style="margin-bottom: 14px;" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                <div>
+                  <strong>Étape 1 — Configurer le Serveur UDP (IP / Domaine VPS &amp; Services)</strong>
+                  <div class="muted-meta">Définissez l’IPv4 (ou domaine résolu automatiquement en IPv4 pour SocksIP) de votre VPS UDP avant de configurer les ports et de générer les comptes ZIVPN ou UDP Custom.</div>
+                </div>
+                <button id="btn-load-vps-installer" type="button" class="btn btn-secondary btn-sm">Générer commande d'installation VPS</button>
+              </div>
+              <form id="udp-vps-settings-form" class="form-grid" style="margin-bottom: 0;">
+                <div class="field">
+                  <label for="vps-public-host">IPv4 ou Domaine public du Serveur UDP</label>
+                  <input id="vps-public-host" type="text" placeholder="Ex: 195.x.x.x ou spdnx.scriptdarnix.icu" />
+                </div>
+                <div class="field">
+                  <label for="vps-udp-port">Port UDP Custom (YoungBoy)</label>
+                  <input id="vps-udp-port" type="number" min="1" max="65535" value="41234" />
+                </div>
+                <div class="field">
+                  <label for="vps-zivpn-port">Port ZIVPN UDP</label>
+                  <input id="vps-zivpn-port" type="number" min="1" max="65535" value="5667" />
+                </div>
+                <div class="field">
+                  <label for="vps-port-range">Plage Ports UDP par défaut</label>
+                  <input id="vps-port-range" type="text" value="6000-19999" placeholder="6000-19999" />
+                </div>
+                <div class="field">
+                  <label for="vps-zivpn-obfs">Clé OBFS ZIVPN</label>
+                  <input id="vps-zivpn-obfs" type="text" value="zivpn" placeholder="zivpn" />
+                </div>
+                <div class="field field-submit">
+                  <button class="btn btn-primary btn-sm" type="submit">Enregistrer Serveur UDP</button>
+                </div>
+              </form>
+              <div id="vps-installer-box" style="margin-top: 10px;" hidden>
+                <div class="muted-meta" style="margin-bottom: 4px;">Exécutez cette commande en root sur votre VPS Ubuntu/Debian (installe ZIVPN + UDP Custom YoungBoy + Redirection 6000-19999 + Sync 10s ; pour SocksIP app externe, installez SocksIP-udpServer sur ce même VPS) :</div>
+                <pre id="vps-installer-cmd" class="raw-result-pre" style="margin: 0 0 8px;"></pre>
+                <button id="btn-copy-vps-installer" type="button" class="btn btn-ghost btn-sm">Copier la commande VPS</button>
+              </div>
+            </div>
+
+            <div class="muted-meta" style="margin-bottom:8px;"><strong>Étape 2 — Définir les Ports UDP &amp; Créer l’utilisateur (UDP Custom / ZIVPN / SocksIP)</strong></div>
+            <form id="hysteria-form" class="form-grid">
+              <div class="field" style="grid-column: span 2;">
+                <label>Configuration rapide depuis l'Étape 1</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="btn-hys-app-default" class="btn btn-secondary" type="button">Appliquer Serveur UDP (Étape 1)</button>
+                  <button id="btn-hys-gen-creds" class="btn btn-ghost" type="button">Générer User / MdP UDP</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="hys-name">Nom du profil UDP</label>
+                <input id="hys-name" type="text" placeholder="Ex: YoungBoy-ZIVPN" />
+              </div>
+              <div class="field">
+                <label for="hys-version">UDP Request Type</label>
+                <select id="hys-version">
+                  <option value="udp_custom">Custom server (UDP Custom YoungBoy / Fiche SocksIP)</option>
+                  <option value="zivpn">ZIVPN UDP Tunnel (:5667 + 6000-19999)</option>
+                  <option value="v2">Hysteria v2 (QUIC / UDP)</option>
+                  <option value="v1">Hysteria v1 (UDP)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hys-host">Server IP (IPv4 du VPS — pas d'URL .run.app)</label>
+                <input id="hys-host" type="text" required placeholder="IPv4 publique du VPS (ex: 195.x.x.x)" />
+              </div>
+              <div class="field">
+                <label for="hys-port">Port serveur UDP (:5667 ZIVPN / :41234 Custom)</label>
+                <input id="hys-port" type="number" min="1" max="65535" value="41234" />
+              </div>
+              <div class="field">
+                <label for="hys-username">Username (UDP Request)</label>
+                <input id="hys-username" type="text" placeholder="Auto-généré si vide" />
+              </div>
+              <div class="field">
+                <label id="hys-auth-label" for="hys-auth">Password / Mot de passe ZIVPN</label>
+                <input id="hys-auth" type="text" placeholder="Ex: Test (ou auto-généré si vide)" />
+              </div>
+              <div class="field">
+                <label for="hys-start-port">Start Port (1-65535)</label>
+                <input id="hys-start-port" type="number" min="1" max="65535" value="6000" />
+              </div>
+              <div class="field">
+                <label for="hys-end-port">End Port (1-65535)</label>
+                <input id="hys-end-port" type="number" min="1" max="65535" value="19999" />
+              </div>
+              <div class="field">
+                <label for="hys-expires-days">Validité (jours)</label>
+                <input id="hys-expires-days" type="number" min="1" max="365" value="4" />
+              </div>
+              <div class="field">
+                <label for="hys-sender-counter">Sender Counter (1-255)</label>
+                <input id="hys-sender-counter" type="number" min="1" max="255" value="1" />
+              </div>
+              <div class="field">
+                <label for="hys-receiver-counter">Receiver Counter (1-255)</label>
+                <input id="hys-receiver-counter" type="number" min="1" max="255" value="1" />
+              </div>
+              <div class="field">
+                <label>Binding UDP (SocksTunnel)</label>
+                <label class="checkbox-inline" for="hys-enable-binding">
+                  <input id="hys-enable-binding" type="checkbox" />
+                  <span>Enable Binding</span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="hys-mport">Plage / Ports UDP</label>
+                <input id="hys-mport" type="text" value="6000-19999" placeholder="6000-19999" />
+              </div>
+              <div class="field">
+                <label for="hys-interval">Intervalle Keepalive UDP (sec)</label>
+                <input id="hys-interval" type="number" min="1" max="120" value="15" />
+              </div>
+              <div class="field">
+                <label for="hys-buffer">Buffer UDP (Ko)</label>
+                <input id="hys-buffer" type="number" min="32" max="4096" value="256" />
+              </div>
+              <div class="field">
+                <label for="hys-mtu">MTU UDP</label>
+                <input id="hys-mtu" type="number" min="512" max="1500" value="1400" />
+              </div>
+              <div class="field">
+                <label for="hys-obfs">Obfuscation</label>
+                <select id="hys-obfs">
+                  <option value="salamander">Salamander / XOR (recommandé)</option>
+                  <option value="none">Aucune</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hys-obfs-pass">Mot de passe Obfs</label>
+                <input id="hys-obfs-pass" type="text" placeholder="Auto-généré si vide" />
+              </div>
+              <div class="field">
+                <label for="hys-sni">SNI TLS (Hysteria)</label>
+                <input id="hys-sni" type="text" placeholder="Même que l'adresse si vide" />
+              </div>
+              <div class="field">
+                <label for="hys-up">Upload cible (Mbps)</label>
+                <input id="hys-up" type="number" min="1" max="1000" value="30" />
+              </div>
+              <div class="field">
+                <label for="hys-down">Download cible (Mbps)</label>
+                <input id="hys-down" type="number" min="1" max="2000" value="100" />
+              </div>
+              <div class="field field-submit">
+                <button class="btn btn-primary" type="submit">Créer Utilisateur UDP / ZIVPN</button>
+              </div>
+            </form>
+
+            <div id="udp-created-preview" class="summary-callout" style="margin: 12px 0;" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                <strong id="udp-created-preview-title">Configuration UDP créée</strong>
+                <button id="btn-copy-udp-preview" type="button" class="btn btn-secondary btn-sm">Copier le bloc</button>
+              </div>
+              <pre id="udp-created-preview-pre" class="raw-result-pre" style="margin:0;"></pre>
+            </div>
+
+            <h3 class="sub-heading">Utilisateurs UDP Custom &amp; Configs ZIVPN / Hysteria</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Mode</th>
+                    <th>Adresse &amp; Identifiant</th>
+                    <th>Paramètres UDP</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="hysteria-tbody">
+                  <tr><td colspan="5" class="empty-cell">Aucune configuration UDP générée.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article id="wrg-orange-card" class="panel" style="margin-top: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Orange WRG · WireGuard over WebSocket (Mode WRG)</h2>
+                <p class="panel-sub" id="wrg-meta-summary">Chargement de la configuration Orange WRG et des 5 relais...</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-wrg-probe-all" type="button" class="btn btn-primary btn-sm">Tester les 5 relais WS</button>
+                <button id="btn-wrg-refresh" type="button" class="btn btn-secondary btn-sm">Actualiser</button>
+              </div>
+            </div>
+
+            <div id="wrg-quota-callout" class="summary-callout" style="margin-bottom: 12px;">
+              <strong id="wrg-account-title">Profil WRG : —</strong>
+              <div id="wrg-account-detail" class="muted-meta">Lecture des paramètres WireGuard over WebSocket...</div>
+            </div>
+
+            <div id="wrg-probe-banner" class="summary-callout" style="margin-bottom: 12px;" hidden>
+              <strong id="wrg-probe-title">Résultat test WRG</strong>
+              <div id="wrg-probe-detail" class="muted-meta"></div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Relais / Pays</th>
+                    <th>IP Tunnel &amp; DNS</th>
+                    <th>Endpoint WebSocket</th>
+                    <th>Host Header</th>
+                    <th>Actions (.conf / wrg://)</th>
+                  </tr>
+                </thead>
+                <tbody id="wrg-relays-tbody">
+                  <tr><td colspan="6" class="empty-cell">Chargement des serveurs WRG...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <details class="config-accordion" style="margin-top: 14px; margin-bottom: 0;">
+              <summary>Mettre à jour / Importer une configuration JSON Orange WRG</summary>
+              <form id="wrg-import-form" style="margin-top: 12px;">
+                <div class="field">
+                  <label for="wrg-import-json">Collez le JSON complet contenant <code>wg</code>, <code>wgs</code> et <code>"modes": ["WRG"]</code></label>
+                  <textarea id="wrg-import-json" rows="4" required placeholder='{"name":"kill","wg":{...},"wgs":[...],"modes":["WRG"]}'></textarea>
+                </div>
+                <div class="btn-group" style="margin-top: 10px;">
+                  <button class="btn btn-primary btn-sm" type="submit">Enregistrer configuration WRG</button>
+                </div>
+              </form>
+            </details>
+          </article>
+
+          <article id="vless-ws-card" class="panel" style="margin-top: 18px;" hidden>
+            <div class="panel-header">
+              <div>
+                <h2>VLESS WebSocket · Xray / V2Ray (Mon propre WebSocket)</h2>
+                <p class="panel-sub" id="vws-meta-summary">Générateur Xray JSON / URI vless:// et gestion de votre endpoint WebSocket intégré.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-vws-probe" type="button" class="btn btn-primary btn-sm">Tester le WebSocket</button>
+                <button id="btn-vws-refresh" type="button" class="btn btn-secondary btn-sm">Actualiser</button>
+              </div>
+            </div>
+
+            <div id="vws-probe-banner" class="summary-callout" style="margin-bottom: 12px;" hidden>
+              <strong id="vws-probe-title">Test WebSocket VLESS</strong>
+              <div id="vws-probe-detail" class="muted-meta"></div>
+            </div>
+
+            <div class="field" style="margin-bottom: 14px;">
+              <label for="vws-import-uri">Importer un lien vless:// existant</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input id="vws-import-uri" type="text" placeholder="vless://UUID@firebaseremoteconfig.googleapis.com:443?..." style="flex:1;min-width:220px;" />
+                <button id="btn-vws-import-uri" type="button" class="btn btn-secondary btn-sm">Importer &amp; Appliquer</button>
+              </div>
+            </div>
+
+            <form id="vws-builder-form" style="margin-bottom: 16px;">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="vws-remarks">Nom (remarks)</label>
+                  <input id="vws-remarks" type="text" placeholder="YoungBoy_VLESS" value="YoungBoy_VLESS" maxlength="64" />
+                </div>
+                <div class="field">
+                  <label for="vws-address">Adresse / Front IP</label>
+                  <input id="vws-address" type="text" placeholder="firebaseremoteconfig.googleapis.com" value="firebaseremoteconfig.googleapis.com" />
+                </div>
+                <div class="field">
+                  <label for="vws-port">Port</label>
+                  <input id="vws-port" type="number" min="1" max="65535" value="443" />
+                </div>
+                <div class="field">
+                  <label for="vws-sni">SNI (tlsSettings.serverName)</label>
+                  <input id="vws-sni" type="text" placeholder="ws.batch.com" value="ws.batch.com" />
+                </div>
+                <div class="field">
+                  <label for="vws-host">Host WebSocket (wsSettings.host)</label>
+                  <input id="vws-host" type="text" placeholder="votre-domaine.com" />
+                  <div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                    <span id="vws-current-host-hint" class="muted" style="font-size:12px;"></span>
+                    <button id="btn-vws-use-current-host" class="btn btn-ghost btn-sm" type="button">Utiliser ce domaine</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="vws-path">Chemin WebSocket (wsSettings.path)</label>
+                  <input id="vws-path" type="text" placeholder="/ybws" value="/ybws" />
+                </div>
+                <div class="field">
+                  <label for="vws-uuid">UUID VLESS</label>
+                  <input id="vws-uuid" type="text" placeholder="Auto-généré" />
+                </div>
+                <div class="field">
+                  <label for="vws-insecure">TLS allowInsecure</label>
+                  <select id="vws-insecure">
+                    <option value="true" selected>Activé (true — Front domain)</option>
+                    <option value="false">Désactivé (false — Certificat strict)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="btn-group" style="margin-top: 12px; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-sm" type="submit">Générer &amp; Enregistrer</button>
+                <button id="btn-vws-gen-uuid" class="btn btn-secondary btn-sm" type="button">Nouvel UUID</button>
+                <button id="btn-vws-copy-client" class="btn btn-secondary btn-sm" type="button">Copier JSON Client</button>
+                <button id="btn-vws-copy-uri" class="btn btn-secondary btn-sm" type="button">Copier vless://</button>
+                <button id="btn-vws-copy-server" class="btn btn-secondary btn-sm" type="button">Copier JSON Serveur</button>
+                <button id="btn-vws-dl-json" class="btn btn-secondary btn-sm" type="button">Télécharger .json</button>
+              </div>
+            </form>
+
+            <div class="btn-group" style="margin-bottom: 8px;">
+              <button type="button" class="btn btn-secondary btn-sm" data-vws-tab="client">JSON Client Xray</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-vws-tab="uri">URI vless://</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-vws-tab="server">JSON Serveur Xray</button>
+            </div>
+            <div class="field" style="margin-bottom: 16px;">
+              <textarea id="vws-output" rows="10" readonly style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;"></textarea>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Client / Label</th>
+                    <th>Chemin WS</th>
+                    <th>UUID</th>
+                    <th>Statut</th>
+                    <th>Trafic</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vws-accounts-tbody">
+                  <tr><td colspan="6" class="empty-cell">Chargement des comptes VLESS WebSocket...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <details class="config-accordion" style="margin-top: 14px; margin-bottom: 0;">
+              <summary>Ajouter un compte / chemin WebSocket (ex: /revendeur12)</summary>
+              <form id="vws-add-account-form" style="margin-top: 12px;">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="vws-acc-label">Nom du client / revendeur</label>
+                    <input id="vws-acc-label" type="text" required placeholder="Revendeur 12" maxlength="64" />
+                  </div>
+                  <div class="field">
+                    <label for="vws-acc-path">Chemin WebSocket</label>
+                    <input id="vws-acc-path" type="text" required value="/ybws" placeholder="/revendeur12" />
+                  </div>
+                  <div class="field">
+                    <label for="vws-acc-days">Validité (jours, 0 = illimité)</label>
+                    <input id="vws-acc-days" type="number" min="0" max="365" value="30" />
+                  </div>
+                </div>
+                <div class="btn-group" style="margin-top: 10px;">
+                  <button class="btn btn-primary btn-sm" type="submit">Créer l'accès WebSocket</button>
+                </div>
+              </form>
+            </details>
+          </article>
+        </section>
+
+        <!-- VIEW 4B: NPV TUNNEL & DARKTUNNEL -->
+        <section id="view-tunnels" class="view-section" hidden>
+          <div class="kpi-grid" style="margin-bottom: 18px;">
+            <div class="kpi-card">
+              <span class="kpi-label">Profils NPV / DarkTunnel</span>
+              <strong id="tun-kpi-active" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Appareils connectés (live)</span>
+              <strong id="tun-kpi-devices" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Trafic total consommé</span>
+              <strong id="tun-kpi-traffic" class="kpi-value">0 o</strong>
+            </div>
+          </div>
+
+          <article class="panel" style="margin-bottom: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Créer une configuration NPV Tunnel / DarkTunnel</h2>
+                <p class="panel-sub">Générez une config native <strong>.npvs</strong> (format <code>NPVO1</code> compatible NPV Tunnel) ou <strong>.dark</strong> (DarkTunnel), avec durée, quota et appareils max contrôlés côté serveur.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-tun-refresh" type="button" class="btn btn-secondary btn-sm">Actualiser</button>
+              </div>
+            </div>
+
+            <form id="tun-create-form">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="tun-label">Nom du client *</label>
+                  <input id="tun-label" type="text" required maxlength="64" placeholder="Ex: Client_Douala_01" />
+                </div>
+                <div class="field">
+                  <label for="tun-format">Application cible</label>
+                  <select id="tun-format">
+                    <option value="both" selected>NPV Tunnel (.npvs) + DarkTunnel (.dark)</option>
+                    <option value="npvs">NPV Tunnel (.npvs)</option>
+                    <option value="dark">DarkTunnel (.dark)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="tun-days">Durée (jours, 0 = illimité)</label>
+                  <input id="tun-days" type="number" min="0" max="365" value="30" />
+                </div>
+                <div class="field">
+                  <label for="tun-quota-gb">Quota à utiliser (Go, 0 = illimité)</label>
+                  <input id="tun-quota-gb" type="number" min="0" max="10000" step="0.5" value="10" />
+                </div>
+                <div class="field">
+                  <label for="tun-max-devices">Appareils max simultanés (0 = illimité)</label>
+                  <input id="tun-max-devices" type="number" min="0" max="100" value="1" />
+                </div>
+                <div class="field">
+                  <label for="tun-path">Chemin WebSocket</label>
+                  <input id="tun-path" type="text" value="/ybws" placeholder="/ybws" />
+                </div>
+              </div>
+              <div class="btn-group" style="margin-top: 14px; flex-wrap: wrap;">
+                <button class="btn btn-primary" type="submit">Créer &amp; Générer le fichier</button>
+              </div>
+            </form>
+
+            <div id="tun-created-box" class="summary-callout" style="margin-top: 16px;" hidden>
+              <strong id="tun-created-title">Configuration prête</strong>
+              <div id="tun-created-meta" class="muted-meta" style="margin: 6px 0 10px;"></div>
+              <div class="btn-group" style="flex-wrap: wrap;">
+                <button id="btn-tun-dl-npvs" type="button" class="btn btn-primary btn-sm">Télécharger .npvs (NPV Tunnel)</button>
+                <button id="btn-tun-dl-dark" type="button" class="btn btn-secondary btn-sm">Télécharger .dark (DarkTunnel)</button>
+                <button id="btn-tun-dl-json" type="button" class="btn btn-secondary btn-sm">Télécharger .json (V2Box)</button>
+                <button id="btn-tun-copy-json" type="button" class="btn btn-ghost btn-sm">Copier JSON</button>
+                <button id="btn-tun-copy-uri" type="button" class="btn btn-ghost btn-sm">Copier vless://</button>
+              </div>
+              <div class="muted-meta" style="margin-top: 8px;">Fichier <code>.npvs</code> généré au format natif <code>NPVO1</code> (<code>v2rayProfile</code>) — import direct dans NPV Tunnel via <strong>+</strong> → <strong>Import config file</strong>.</div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Configs NPV Tunnel &amp; DarkTunnel actives</h2>
+                <p class="panel-sub">Suivi en temps réel de la durée, du quota consommé et des appareils connectés.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Format</th>
+                    <th>Expiration</th>
+                    <th>Quota</th>
+                    <th>Appareils</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tun-accounts-tbody">
+                  <tr><td colspan="7" class="empty-cell">Chargement des configurations...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 5: PROXIES & SESSIONS -->
+        <section id="view-proxies" class="view-section" hidden>
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Pool de Proxys &amp; Sessions isolées</h2>
+                <p class="panel-sub">Maintien automatique des proxys vierges (4j) — <span id="discover-status-text">Inactif</span></p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-discover-proxies" class="btn btn-secondary" type="button">Auto-découverte publique</button>
+                <button id="btn-stop-discover" class="btn btn-danger" type="button" hidden>Arrêter scan</button>
+                <button id="btn-test-proxies" class="btn btn-secondary" type="button">Tester le pool</button>
+                <button id="btn-run-batch" class="btn btn-primary" type="button">Rotation sur le pool</button>
+              </div>
+            </div>
+
+            <form id="proxy-pool-form" style="margin-bottom: 16px;">
+              <div class="form-grid" style="margin-bottom: 10px;">
+                <div class="field">
+                  <label for="select-auto-refresh">Auto-rafraîchissement</label>
+                  <select id="select-auto-refresh">
+                    <option value="0">Manuel uniquement</option>
+                    <option value="180">Toutes les 3 minutes</option>
+                    <option value="300">Toutes les 5 minutes</option>
+                    <option value="600">Toutes les 10 minutes</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="input-discover-target">Objectif proxys vivants</label>
+                  <input id="input-discover-target" type="number" min="1" max="20" value="5" />
+                </div>
+                <div class="field field-submit">
+                  <button id="btn-save-auto-refresh" class="btn btn-secondary" type="button">Appliquer</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="proxy-pool-input">Liste des proxys &amp; IPs de sortie (http://, socks5://, ip:port ou ip://x.x.x.x)</label>
+                <textarea id="proxy-pool-input" rows="3" placeholder="http://user:pass@1.2.3.4:8080&#10;socks5://5.6.7.8:1080&#10;ip://192.168.1.50"></textarea>
+              </div>
+              <div class="btn-group" style="margin-top: 10px;">
+                <button class="btn btn-secondary" type="submit">Enregistrer le pool</button>
+                <button id="btn-detect-local-ips" class="btn btn-secondary" type="button">Détecter IPs locales</button>
+                <button id="btn-reset-expired-proxies" class="btn btn-ghost" type="button">Libérer &gt; 4j</button>
+                <button id="btn-clear-proxies" class="btn btn-ghost" type="button">Vider le pool</button>
+              </div>
+            </form>
+
+            <div class="table-wrap" style="margin-bottom: 18px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Proxy</th>
+                    <th>Protocole</th>
+                    <th>IP publique</th>
+                    <th class="num">Latence</th>
+                    <th>État</th>
+                    <th class="num">Comptes</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="proxies-tbody">
+                  <tr><td colspan="7" class="empty-cell">Aucun proxy enregistré.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <details class="config-accordion">
+              <summary>Sessions isolées &amp; diagnostics réseau avancés</summary>
+              <form id="session-form" class="form-grid" style="margin-top: 12px;">
+                <div class="field">
+                  <label for="sess-name">Nom de session</label>
+                  <input id="sess-name" type="text" required placeholder="Session Proxy #2" />
+                </div>
+                <div class="field">
+                  <label for="sess-method">Méthode réseau</label>
+                  <select id="sess-method">
+                    <option value="direct_ipv4">Connexion directe IPv4</option>
+                    <option value="http_proxy">Proxy HTTP</option>
+                    <option value="https_proxy">Proxy HTTPS</option>
+                    <option value="socks5_proxy">Proxy SOCKS5</option>
+                    <option value="residential_proxy">Proxy résidentiel</option>
+                    <option value="mobile_4g_5g_proxy">Proxy mobile 4G/5G</option>
+                    <option value="provider_ip_rotation">Rotation IP fournisseur</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sess-proxy">Proxy (optionnel)</label>
+                  <input id="sess-proxy" type="text" placeholder="socks5://user:pass@ip:port" />
+                </div>
+                <div class="field">
+                  <label for="sess-rotation">Webhook rotation (optionnel)</label>
+                  <input id="sess-rotation" type="text" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="sess-local-addr">IP locale (optionnel)</label>
+                  <input id="sess-local-addr" type="text" placeholder="192.168.1.25" />
+                </div>
+                <div class="field">
+                  <label for="sess-notes">Notes</label>
+                  <input id="sess-notes" type="text" placeholder="Opérateur / remarque" />
+                </div>
+                <div class="field field-submit">
+                  <button class="btn btn-secondary" type="submit">Créer session</button>
+                </div>
+              </form>
+
+              <div class="table-wrap" style="margin-bottom: 14px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Session</th>
+                      <th>Méthode / Sortie</th>
+                      <th>État</th>
+                      <th class="num">IP publique</th>
+                      <th class="num">Cookies</th>
+                      <th class="num">Comptes</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sessions-tbody"></tbody>
+                </table>
+              </div>
+
+              <div id="ip-study-container">
+                <div class="btn-group" style="margin-bottom: 10px;">
+                  <button id="btn-run-ip-study" class="btn btn-secondary" type="button">Exécuter comparatif IP réel</button>
+                </div>
+                <div id="recommended-method-box" class="summary-callout" hidden>
+                  <strong id="rec-method-title">Sélection automatique</strong>
+                  <p id="rec-method-reason"></p>
+                </div>
+                <div id="ip-methods-accordion">
+                  <form id="ip-methods-form" class="form-grid">
+                    <div class="field"><label for="cfg-http-proxy">Proxy HTTP</label><input id="cfg-http-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-https-proxy">Proxy HTTPS</label><input id="cfg-https-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-socks5-proxy">Proxy SOCKS5</label><input id="cfg-socks5-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-residential-proxy">Proxy résidentiel</label><input id="cfg-residential-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-mobile-proxy">Proxy mobile 4G/5G</label><input id="cfg-mobile-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-rotation-proxy">Proxy rotatif</label><input id="cfg-rotation-proxy" type="text" /></div>
+                    <div class="field"><label for="cfg-rotation-url">URL rotation IP</label><input id="cfg-rotation-url" type="text" /></div>
+                    <div class="field field-submit"><button class="btn btn-secondary" type="submit">Tester méthodes</button></div>
+                  </form>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Méthode</th>
+                        <th>IP publique</th>
+                        <th class="num">Latence</th>
+                        <th class="num">Stabilité</th>
+                        <th>Disponibilité</th>
+                        <th>Résultat réel</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ip-study-tbody">
+                      <tr><td colspan="6" class="empty-cell">Aucun test exécuté.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="supabase-accordion" style="margin-top: 14px;">
+                <form id="supabase-form" class="form-grid">
+                  <div class="field"><label for="supa-url">URL Supabase REST (optionnel)</label><input id="supa-url" type="url" placeholder="https://xyz.supabase.co" /></div>
+                  <div class="field"><label for="supa-key">Clé API Supabase</label><input id="supa-key" type="password" placeholder="eyJ..." /></div>
+                  <div class="field">
+                    <label for="supa-enabled">Synchronisation REST Supabase</label>
+                    <select id="supa-enabled">
+                      <option value="false">Désactivé</option>
+                      <option value="true">Activé</option>
+                    </select>
+                  </div>
+                  <div class="field field-submit"><button class="btn btn-secondary" type="submit">Sauvegarder</button></div>
+                </form>
+              </div>
+            </details>
+          </article>
+
+          <article id="pg-admin-panel" class="panel" style="margin-top: 16px;" hidden>
+            <div class="panel-header">
+              <div>
+                <h2>Stockage Principal PostgreSQL / Supabase (Persistant)</h2>
+                <p class="panel-sub">Conserve vos comptes SSH, adjoints, configs UDP/NPVS, secret HMAC et consommations après chaque republication. Pour survivre à une republication complète, ajoutez <code>DATABASE_URL</code> dans les Variables/Secrets de la plateforme.</p>
+              </div>
+              <button id="btn-pg-sync" class="btn btn-secondary" type="button">Synchroniser PostgreSQL</button>
+            </div>
+            <div class="summary-callout" style="margin-bottom: 12px;">
+              <strong id="pg-status-title">PostgreSQL Permanent (DATABASE_URL)</strong>
+              <p id="pg-status-detail" style="margin: 4px 0 0;">Vérification...</p>
+            </div>
+            <form id="pg-connect-form" class="form-grid" style="margin-bottom: 0;">
+              <div class="field" style="grid-column: span 3;">
+                <label for="pg-conn-url">URI PostgreSQL Supabase (Directe :5432 ou Pooler :6543)</label>
+                <input id="pg-conn-url" type="password" autocomplete="off" placeholder="postgresql://postgres:MOT_DE_PASSE@db.xxxx.supabase.co:5432/postgres" />
+              </div>
+              <div class="field field-submit">
+                <button class="btn btn-primary" type="submit">Connecter &amp; Synchroniser</button>
+              </div>
+            </form>
+          </article>
+        </section>
+
+        <!-- VIEW 5B: SUPERVISION DES CONNEXIONS (UDP + QUOTA + BLOCKING) -->
+        <section id="view-supervision" class="view-section" hidden>
+          <article class="panel" style="margin-bottom: 16px;">
+            <div class="panel-header">
+              <div>
+                <h2>SUPERVISION DES CONNEXIONS</h2>
+                <p class="panel-sub">Suivi temps réel des sessions SSH via récepteur UDP authentifié (HMAC-SHA256), consommation et contrôle d'accès — <span id="sup-receiver-status">Initialisation...</span></p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-sup-refresh" class="btn btn-secondary" type="button">Actualiser</button>
+              </div>
+            </div>
+
+            <div class="summary-callout" style="margin-bottom: 14px;">
+              <strong>Périmètre du comptage en temps réel</strong>
+              <p>Les utilisateurs connectés et le trafic sont mesurés pour l'application mobile <strong>YoungBoy VPN</strong>, le <strong>Serveur UDP Custom</strong> de l'app et vos propres serveurs VPS équipés de l'agent HMAC ci-dessous. Les fichiers <code>.npvs</code> / <code>.dark</code> importés dans des apps tierces (NPV Tunnel, DarkTunnel) vers des serveurs Danael externes n'émettent aucune télémétrie vers ce panneau.</p>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="sup-kpi-connected">0</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Utilisateurs connectés</span>
+                  <span class="kpi-delta ok" id="sup-kpi-sessions-sub">0 session(s)</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="sup-kpi-disconnected">0</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Déconnectés</span>
+                  <span class="kpi-delta" id="sup-kpi-unknown-sub">0 inconnu(s)</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="sup-kpi-blocked">0</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Comptes bloqués</span>
+                  <span class="kpi-delta" id="sup-kpi-servers-sub">0/0 serveur(s)</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="sup-kpi-traffic">0 o</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Trafic total cumulé</span>
+                  <span class="kpi-delta" id="sup-kpi-traffic-sub">↓ 0 / ↑ 0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sup-toolbar">
+              <div class="field" style="flex: 1; min-width: 220px;">
+                <input id="sup-search" type="search" placeholder="Rechercher un compte SSH, serveur ou revendeur..." aria-label="Rechercher un compte SSH" />
+              </div>
+              <div id="sup-filter-group" class="filter-tabs" role="tablist" aria-label="Filtrer les comptes">
+                <button type="button" class="filter-tab active" data-sup-filter="all">Tous</button>
+                <button type="button" class="filter-tab" data-sup-filter="connected">Connectés</button>
+                <button type="button" class="filter-tab" data-sup-filter="disconnected">Déconnectés</button>
+                <button type="button" class="filter-tab" data-sup-filter="unknown">État inconnu</button>
+                <button type="button" class="filter-tab" data-sup-filter="blocked">Bloqués</button>
+              </div>
+            </div>
+
+            <form id="sup-limit-bar" class="summary-callout" style="margin-top: 12px;" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <strong>Définir le plafond de données (auto-blocage)</strong>
+                  <div id="sup-limit-target-label" class="muted-meta">Compte : —</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <input id="sup-limit-mb-input" class="inline-num-input" style="width:120px;" type="number" min="0" step="10" placeholder="Mo (0 = illimité)" />
+                  <button class="btn btn-primary btn-sm" type="submit">Appliquer</button>
+                  <button id="btn-sup-limit-cancel" class="btn btn-ghost btn-sm" type="button">Annuler</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="table-wrap" style="margin-top: 12px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Utilisateur SSH</th>
+                    <th>Serveur</th>
+                    <th>Statut</th>
+                    <th class="num">Sessions</th>
+                    <th>IP distante</th>
+                    <th>Durée / Activité</th>
+                    <th>Consommation &amp; Quota</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-accounts-tbody">
+                  <tr><td colspan="8" class="empty-cell">Aucun compte SSH supervisé.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="sup-two-col">
+            <article class="panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <h2>Serveurs autorisés</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Serveur</th>
+                      <th>État</th>
+                      <th class="num">En ligne</th>
+                      <th class="num">Sessions</th>
+                      <th class="num">Paquets UDP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sup-servers-tbody">
+                    <tr><td colspan="5" class="empty-cell">Aucun serveur détecté.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="card-head">
+                <div class="card-title-row">
+                  <h2>Sessions actives</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Compte</th>
+                      <th>Session / Serveur</th>
+                      <th class="num">Durée</th>
+                      <th class="num">Trafic</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sup-sessions-tbody">
+                    <tr><td colspan="4" class="empty-cell">Aucune session active en ce moment.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel" style="margin-top: 16px;">
+            <div class="card-head">
+              <div class="card-title-row">
+                <h2>Historique des événements de connexion</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Événement</th>
+                    <th>Compte SSH</th>
+                    <th>Serveur</th>
+                    <th class="num">Trafic</th>
+                    <th>Détail</th>
+                  </tr>
+                </thead>
+                <tbody id="sup-events-tbody">
+                  <tr><td colspan="6" class="empty-cell">Aucun événement de connexion enregistré.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <details id="sup-agent-accordion" class="config-accordion" style="margin-top: 16px;" hidden>
+            <summary>Configuration Récepteur UDP &amp; Agent Serveur SSH (Admin uniquement)</summary>
+            <div style="margin-top: 12px;">
+              <p class="panel-sub" style="margin-bottom: 10px;">Configurez votre daemon SSH ou script PAM pour envoyer des événements HMAC-SHA256 signés vers le récepteur UDP ou HTTP <code>/api/supervision/ingest</code>.</p>
+              <button id="btn-sup-load-agent" class="btn btn-secondary btn-sm" type="button">Afficher les paramètres &amp; secret HMAC</button>
+              <div id="sup-agent-info" class="kv-list" style="margin-top: 12px;" hidden>
+                <span class="kv-key">Endpoint UDP</span><span class="kv-val" id="sup-agent-udp">—</span>
+                <span class="kv-key">Endpoint HTTP</span><span class="kv-val" id="sup-agent-http">—</span>
+                <span class="kv-key">Secret HMAC</span><span class="kv-val" id="sup-agent-secret">—</span>
+                <span class="kv-key">Format canonique</span><span class="kv-val" id="sup-agent-fmt">—</span>
+                <span class="kv-key">Script VPS (bash)</span>
+                <div>
+                  <pre id="sup-agent-script" class="raw-result-pre" style="margin-top:0;"></pre>
+                  <button id="btn-sup-copy-agent" class="btn btn-secondary btn-sm" type="button" style="margin-top:6px;">Copier le script HMAC</button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- VIEW 5B: CONSOMMATION DE DONNÉES CUMULÉE -->
+        <section id="view-usage" class="view-section" hidden>
+          <article class="panel" style="margin-bottom: 16px;">
+            <div class="panel-header">
+              <div>
+                <h2>Consommation de données cumulée</h2>
+                <p class="panel-sub">Volume total depuis la création ou remise à zéro, aujourd’hui, ce mois et historique par session.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-usage-export" class="btn btn-secondary btn-sm" type="button" hidden>Exporter CSV</button>
+                <button id="btn-usage-refresh" class="btn btn-primary btn-sm" type="button">Actualiser</button>
+              </div>
+            </div>
+
+            <div class="summary-callout" style="margin-bottom: 14px;">
+              <strong>Source des mesures de consommation</strong>
+              <p>Seules les sessions passant par l'app mobile YoungBoy VPN, le Serveur UDP Custom ou un VPS doté de l'agent HMAC remontent les octets RX/TX. Les connexions tierces via NPV Tunnel ou DarkTunnel sur les serveurs Danael externes restent invisibles par conception de ces applications.</p>
+            </div>
+
+            <div class="kpi-grid" style="margin-bottom: 14px;">
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="usage-kpi-total">0 o</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Total cumulé</span>
+                  <span class="kpi-delta" id="usage-kpi-rxtx-sub">↓ 0 o / ↑ 0 o</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="usage-kpi-today">0 o</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Aujourd’hui</span>
+                  <span class="kpi-delta" id="usage-kpi-tz-sub">UTC</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="usage-kpi-month">0 o</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Ce mois</span>
+                  <span class="kpi-delta ok" id="usage-kpi-online-sub">0 connecté(s)</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-value tabular-nums" id="usage-kpi-accounts">0</div>
+                <div class="kpi-footer">
+                  <span class="kpi-label">Comptes suivis</span>
+                  <span class="kpi-delta" id="usage-kpi-blocked-sub">0 bloqué(s)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="usage-top5-box">
+              <div class="card-title-row" style="margin-bottom: 8px;">
+                <span class="muted-meta" style="font-weight: 700; text-transform: uppercase; letter-spacing: .04em;">Top 5 consommateurs</span>
+              </div>
+              <div id="usage-top5-grid" class="usage-top5-grid">
+                <div class="muted-meta">Aucune donnée de consommation disponible.</div>
+              </div>
+            </div>
+
+            <div class="sup-toolbar" style="margin-top: 14px;">
+              <div class="field" style="flex: 1; min-width: 210px;">
+                <input id="usage-search" type="search" placeholder="Filtrer par nom d’utilisateur..." aria-label="Filtrer les comptes par nom" />
+              </div>
+              <div class="field" style="min-width: 170px;">
+                <select id="usage-sort" aria-label="Trier par">
+                  <option value="total">Trier : Total cumulé</option>
+                  <option value="today">Trier : Aujourd’hui</option>
+                  <option value="month">Trier : Ce mois</option>
+                  <option value="quota">Trier : % Quota</option>
+                  <option value="user">Trier : Nom A→Z</option>
+                </select>
+              </div>
+              <div id="usage-filter-group" class="filter-tabs" role="tablist" aria-label="Filtrer par quota ou état">
+                <button type="button" class="filter-tab active" data-usage-filter="all">Tous</button>
+                <button type="button" class="filter-tab" data-usage-filter="connected">Connectés</button>
+                <button type="button" class="filter-tab" data-usage-filter="warn">≥ 80 %</button>
+                <button type="button" class="filter-tab" data-usage-filter="exceeded">Dépassés</button>
+                <button type="button" class="filter-tab" data-usage-filter="blocked">Bloqués</button>
+              </div>
+            </div>
+
+            <form id="usage-quota-bar" class="summary-callout" style="margin-top: 12px;" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <strong>Définir le quota de données</strong>
+                  <div id="usage-quota-target-label" class="muted-meta">Compte : —</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <input id="usage-quota-mb-input" class="inline-num-input" style="width:120px;" type="number" min="0" step="1" placeholder="Mo (0 = illimité)" />
+                  <select id="usage-quota-period-select" class="inline-text-input" style="width:130px;">
+                    <option value="total">Total cumulé</option>
+                    <option value="daily">Par jour</option>
+                    <option value="monthly">Par mois</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" type="submit">Enregistrer</button>
+                  <button id="btn-usage-quota-cancel" class="btn btn-ghost btn-sm" type="button">Annuler</button>
+                </div>
+              </div>
+            </form>
+
+            <div id="usage-reset-bar" class="summary-callout" style="margin-top: 12px; border-color: rgba(248,113,113,0.45);" hidden>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                  <strong>Confirmer la remise à zéro des compteurs</strong>
+                  <div id="usage-reset-target-label" class="muted-meta">Le cumul total, journalier, mensuel et l’historique de sessions seront réinitialisés à 0.</div>
+                </div>
+                <div class="btn-group">
+                  <button id="btn-usage-reset-confirm" class="btn btn-danger btn-sm" type="button">Confirmer la remise à zéro</button>
+                  <button id="btn-usage-reset-cancel" class="btn btn-ghost btn-sm" type="button">Annuler</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="margin-top: 12px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Compte</th>
+                    <th class="num">Total (↓ / ↑)</th>
+                    <th class="num">Aujourd’hui</th>
+                    <th class="num">Ce mois</th>
+                    <th>Quota</th>
+                    <th>Depuis</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usage-accounts-tbody">
+                  <tr><td colspan="7" class="empty-cell">Aucune consommation enregistrée.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Panneau de détails compte -->
+          <article id="usage-detail-panel" class="panel usage-detail-panel" hidden>
+            <div class="panel-header">
+              <div>
+                <h2 id="usage-detail-title">Détails —</h2>
+                <p id="usage-detail-meta" class="panel-sub">—</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-usage-detail-quota" class="btn btn-secondary btn-sm" type="button" hidden>Modifier quota</button>
+                <button id="btn-usage-detail-reset" class="btn btn-danger btn-sm" type="button" hidden>Remettre à zéro</button>
+                <button id="btn-usage-detail-close" class="btn btn-ghost btn-sm" type="button">Fermer</button>
+              </div>
+            </div>
+
+            <div class="usage-chart-header">
+              <span class="muted-meta" style="font-weight:600;">30 derniers jours (RX / TX)</span>
+              <div class="usage-legend">
+                <span><i class="legend-swatch swatch-rx"></i>Reçu (↓ RX)</span>
+                <span><i class="legend-swatch swatch-tx"></i>Envoyé (↑ TX)</span>
+              </div>
+            </div>
+            <div class="chart-wrap" style="margin-bottom: 16px;">
+              <svg id="usage-chart-30d-svg" class="usage-svg-chart" viewBox="0 0 680 210" role="img" aria-label="Consommation des 30 derniers jours"></svg>
+            </div>
+
+            <div class="sup-two-col">
+              <div>
+                <h3 style="font-size:0.9rem;margin-bottom:8px;">12 derniers mois</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Mois</th>
+                        <th class="num">↓ RX</th>
+                        <th class="num">↑ TX</th>
+                        <th class="num">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="usage-months-tbody">
+                      <tr><td colspan="4" class="empty-cell">Aucune donnée mensuelle.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <h3 style="font-size:0.9rem;margin-bottom:8px;">Historique des sessions (100 max)</h3>
+                <div class="table-wrap" style="max-height: 300px; overflow-y: auto;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Session / Date</th>
+                        <th>Hôte / Moteur</th>
+                        <th class="num">Durée</th>
+                        <th class="num">Volume (↓ / ↑)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="usage-sessions-tbody">
+                      <tr><td colspan="4" class="empty-cell">Aucune session enregistrée.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 6: ADJOINTS, PUBLIC QUOTAS & AUDIT (ADMIN ONLY) -->
+        <section id="view-adjoints" class="view-section" hidden>
+          <div id="yb-admin-panel" hidden>
+            <article class="panel" style="margin-bottom: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Paramètres Semi-Public &amp; Limites Publiques</h2>
+                  <p class="panel-sub">Tout utilisateur Telegram peut démarrer le bot sans liste blanche. Ajustez ici les quotas publics, le cooldown et l'anti-spam (conservation auto : 4 jours).</p>
+                </div>
+              </div>
+              <form id="public-settings-form" class="form-grid">
+                <div class="field">
+                  <label for="pub-bot-enabled">Bot Telegram Semi-Public</label>
+                  <select id="pub-bot-enabled" name="publicBotEnabled">
+                    <option value="true">Activé (Ouvert au public)</option>
+                    <option value="false">Désactivé (Admin &amp; Adjoints uniquement)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pub-web-enabled">Espace Web Public (/web)</label>
+                  <select id="pub-web-enabled" name="publicWebEnabled">
+                    <option value="true">Activé</option>
+                    <option value="false">Désactivé</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pub-daily-limit">Quota journalier public</label>
+                  <input id="pub-daily-limit" name="dailyLimit" type="number" min="0" max="1000" value="2" />
+                </div>
+                <div class="field">
+                  <label for="pub-max-active">Comptes/configs actifs max</label>
+                  <input id="pub-max-active" name="maxActiveAccounts" type="number" min="0" max="1000" value="3" />
+                </div>
+                <div class="field">
+                  <label for="pub-cooldown">Cooldown créations (sec)</label>
+                  <input id="pub-cooldown" name="cooldownSeconds" type="number" min="0" max="86400" value="45" />
+                </div>
+                <div class="field">
+                  <label for="pub-spam-limit">Anti-spam (msgs / 15s)</label>
+                  <input id="pub-spam-limit" name="spamMaxMsgsPer15s" type="number" min="2" max="100" value="8" />
+                </div>
+                <div class="field field-submit" style="grid-column: span 2;">
+                  <button class="btn btn-primary" type="submit">Enregistrer les limites publiques</button>
+                </div>
+              </form>
+            </article>
+
+            <article id="runtime-env-card" class="panel" style="margin-bottom: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Paramètres Serveur &amp; Variables d'environnement</h2>
+                  <p class="panel-sub">Modifiez ici les variables non secrètes (URL, hôte UDP, ports, Tracking UDP, Telegram) sans dépendre du menu Secrets. Les clés privées restent protégées et masquées.</p>
+                </div>
+                <button id="btn-reload-runtime-env" type="button" class="btn btn-secondary btn-sm">Recharger</button>
+              </div>
+
+              <div id="runtime-secrets-grid" class="accounts-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 14px;"></div>
+
+              <form id="runtime-env-form" class="form-grid">
+                <div id="runtime-env-fields" style="display: contents;"></div>
+                <div class="field field-submit" style="grid-column: 1 / -1;">
+                  <button class="btn btn-primary" type="submit">Enregistrer les variables serveur</button>
+                </div>
+              </form>
+            </article>
+
+            <article id="runtime-env-card" class="panel" style="margin-bottom: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Paramètres Serveur &amp; Variables d'environnement</h2>
+                  <p class="panel-sub">Modifiez ici les variables non secrètes (URL, hôte UDP, ports, Tracking UDP, Telegram) sans dépendre du menu Secrets. Les clés privées restent protégées et masquées.</p>
+                </div>
+                <button id="btn-reload-runtime-env" type="button" class="btn btn-secondary btn-sm">Recharger</button>
+              </div>
+
+              <div id="runtime-secrets-grid" class="accounts-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 14px;"></div>
+
+              <form id="runtime-env-form" class="form-grid">
+                <div id="runtime-env-fields" style="display: contents;"></div>
+                <div class="field field-submit" style="grid-column: 1 / -1;">
+                  <button class="btn btn-primary" type="submit">Enregistrer les variables serveur</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="panel" style="margin-bottom: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Gestion des Adjoints &amp; Quotas individuels</h2>
+                  <p class="panel-sub">Créez des adjoints, définissez leurs quotas et associez leur Chat ID Telegram pour qu'ils agissent en tant qu'adjoint sur le bot et sur le Web (expiration 4j).</p>
+                </div>
+              </div>
+              <form id="yb-user-form" class="form-grid">
+                <div class="field">
+                  <label for="yb-adj-user">Identifiant adjoint</label>
+                  <input id="yb-adj-user" name="username" type="text" required minlength="3" maxlength="32" placeholder="adjoint1" />
+                </div>
+                <div class="field">
+                  <label for="yb-adj-pass">Mot de passe (12 car. min)</label>
+                  <input id="yb-adj-pass" name="password" type="password" required minlength="12" placeholder="12 caractères minimum" />
+                </div>
+                <div class="field">
+                  <label for="yb-adj-tgid">Telegram Chat ID (optionnel)</label>
+                  <input id="yb-adj-tgid" name="telegramChatId" type="text" pattern="-?[0-9]{4,20}" placeholder="Ex: 5123456789" />
+                </div>
+                <div class="field">
+                  <label for="yb-adj-daily">Quota journalier</label>
+                  <input id="yb-adj-daily" name="maxDailyCreations" type="number" min="1" max="5000" value="20" />
+                </div>
+                <div class="field">
+                  <label for="yb-adj-max">Max configs/comptes actifs</label>
+                  <input id="yb-adj-max" name="maxActiveConfigs" type="number" min="1" max="5000" value="50" />
+                </div>
+                <div class="field field-submit">
+                  <button class="btn btn-primary" type="submit">Créer l'adjoint</button>
+                </div>
+              </form>
+              <div id="yb-users-list" class="accounts-grid" style="grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));"></div>
+            </article>
+
+            <article class="panel" style="margin-bottom: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Utilisateurs Telegram Publics</h2>
+                  <p class="panel-sub">Ajustez le quota individuel d'un utilisateur public ou suspendez / réactivez son accès en un clic.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Chat ID</th>
+                      <th>Utilisateur Telegram</th>
+                      <th>Conso / Total</th>
+                      <th>Quota/j pers.</th>
+                      <th>Max actifs pers.</th>
+                      <th>Statut</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="yb-public-users-tbody">
+                    <tr><td colspan="7" class="empty-cell">Aucun utilisateur public enregistré pour le moment.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>Journal d'Audit Administratif</h2>
+                  <p class="panel-sub">Traçabilité complète des créations d'adjoints, modifications de quotas et suspensions.</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Admin</th>
+                      <th>Action</th>
+                      <th>Cible</th>
+                      <th>Détail</th>
+                    </tr>
+                  </thead>
+                  <tbody id="yb-audit-tbody">
+                    <tr><td colspan="5" class="empty-cell">Aucune action enregistrée.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel" style="margin-top: 18px;">
+              <div class="panel-header">
+                <div>
+                  <h2>Connexions Mobiles YoungBoy VPN (Android &amp; iOS)</h2>
+                  <p class="panel-sub">Sessions actives des applications mobiles natives (débit, ping, basculements intelligents et contrôle d'accès).</p>
+                </div>
+                <button id="btn-refresh-vpn-conns" class="btn btn-secondary" type="button">Actualiser</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Utilisateur</th>
+                      <th>Appareil</th>
+                      <th>Serveur / Host</th>
+                      <th class="num">Ping</th>
+                      <th class="num">Débit (DL / UL)</th>
+                      <th>État</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vpn-connections-tbody">
+                    <tr><td colspan="6" class="empty-cell">Aucune session mobile connectée actuellement.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 7: TELEGRAM BOT -->
+        <section id="view-telegram" class="view-section" hidden>
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Bot Telegram Semi-Public (3 niveaux)</h2>
+                <p class="panel-sub">Public ouvert sans liste blanche, Adjoints liés par Chat ID, et Administration complète via <code>TELEGRAM_ADMIN_CHAT_IDS</code> / <code>TELEGRAM_ALLOWED_CHAT_IDS</code>.</p>
+              </div>
+              <div id="tg-admin-actions" class="btn-group">
+                <button id="btn-tg-webhook-on" class="btn btn-primary" type="button">Activer Webhook HTTPS</button>
+                <button id="btn-tg-webhook-off" class="btn btn-secondary" type="button">Basculer en Polling</button>
+              </div>
+            </div>
+            <div class="kv-list" style="margin-bottom: 16px;">
+              <span class="kv-key">Token Bot</span><span class="kv-val" id="tg-configured">Non configuré</span>
+              <span class="kv-key">Mode actif</span><span class="kv-val" id="tg-mode">disabled</span>
+              <span class="kv-key">Bot Username</span><span class="kv-val" id="tg-username">—</span>
+              <span class="kv-key">Webhook URL</span><span class="kv-val" id="tg-webhook-url">—</span>
+              <span class="kv-key">Messages traités</span><span class="kv-val" id="tg-msg-count">0</span>
+              <span class="kv-key">Dernier état</span><span class="kv-val" id="tg-last-error">OK</span>
+            </div>
+            <div class="summary-callout" style="margin-bottom: 14px;">
+              <strong>Anti-Sommeil 24/7 &amp; Réveil Automatique Telegram</strong>
+              <p id="ka-status-line" style="margin: 6px 0;">Auto Keep-Alive : Vérification...</p>
+              <p style="margin: 6px 0; font-size: 0.92em; opacity: 0.9;">
+                Pour empêcher l'arrêt du serveur même lorsqu'aucun navigateur n'est ouvert : déployez l'URL publique (Webhook HTTPS actif = Telegram réveille le bot automatiquement à chaque message) et ajoutez l'URL ci-dessous sur un service gratuit comme <strong>cron-job.org</strong> ou <strong>UptimeRobot</strong> (ping toutes les 5 min).
+              </p>
+              <div class="btn-group" style="margin-top: 8px; flex-wrap: wrap;">
+                <code id="ka-ping-url" style="padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.06);">/api/ping</code>
+                <button id="btn-copy-ping-url" class="btn btn-secondary" type="button">Copier URL Ping</button>
+                <button id="btn-ping-now" class="btn btn-secondary" type="button">Tester Ping Maintenant</button>
+              </div>
+            </div>
+            <div class="summary-callout" style="margin-bottom: 0;">
+              <strong>Commandes disponibles dans le Bot Telegram</strong>
+              <p class="tabular-nums" style="line-height: 1.75;">
+                Public &amp; Adjoints : /start · /create · /accounts · /npvs [id] · /dark [id] · /code [id] · /host · /udp · /udplist · /hysteria · /quota · /web · /myid<br/>
+                Boucle &amp; Supervision (Admin &amp; Adjoints) : /loop [N] · /status · /users · /online · /check &lt;user&gt; · /conso · /top · /server · /sessions · /block · /unblock · /limit &lt;user&gt; &lt;Mo&gt;<br/>
+                Admin Principal : /adjoints · /add_adjoint · /link_adjoint · /set_adjoint_quota · /suspend_adjoint · /public_toggle · /public_quota · /audit · /purge
+              </p>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 8: LOGS & HISTORY -->
+        <section id="view-logs" class="view-section" hidden>
+          <article class="panel" style="margin-bottom: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Journal temps réel</h2>
+                <p class="panel-sub">Flux direct du moteur d'automatisation et des proxys.</p>
+              </div>
+              <button id="btn-clear-logs-view" class="btn btn-ghost" type="button">Effacer la vue</button>
+            </div>
+            <div id="log-terminal" class="log-terminal" role="log" aria-live="polite"></div>
+          </article>
+
+          <article class="panel" style="margin-bottom: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Historique des créations &amp; expirations</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Action</th>
+                    <th>Propriétaire</th>
+                    <th>Configuration</th>
+                    <th>Détail</th>
+                  </tr>
+                </thead>
+                <tbody id="yb-history-tbody">
+                  <tr><td colspan="5" class="empty-cell">Aucun événement enregistré.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Historique des opérations réseau</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th>Session</th>
+                    <th>Méthode</th>
+                    <th>Serveur</th>
+                    <th class="num">Latence</th>
+                    <th>État</th>
+                    <th>Détail</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody id="operations-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- VIEW 9: MOBILE APK / IPA BUILD AUTOMATION (ADMIN ONLY) -->
+        <section id="view-mobilebuild" class="view-section" hidden>
+          <article class="panel" style="margin-bottom: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Compilation Automatisée APK (Android) &amp; IPA (iOS)</h2>
+                <p class="panel-sub">Synchronise automatiquement tout votre projet (y compris Orange WRG) vers GitHub, compile les moteurs VPN natifs et vous permet de télécharger l’<code>.apk</code> final directement ici.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btn-gh-refresh" class="btn btn-secondary" type="button">Actualiser statut</button>
+                <button id="btn-gh-trigger" class="btn btn-primary" type="button">Envoyer &amp; Compiler l'APK</button>
+              </div>
+            </div>
+
+            <div id="gh-status-callout" class="summary-callout" style="margin-bottom: 16px;">
+              <strong id="gh-status-title">Configuration GitHub requise</strong>
+              <p id="gh-status-detail" class="muted-meta" style="margin: 4px 0 0;">Renseignez votre token GitHub (permissions <code>repo</code> + <code>workflow</code>) ci-dessous pour activer la compilation en un clic.</p>
+            </div>
+
+            <form id="gh-build-form" class="form-grid">
+              <div class="field" style="grid-column: span 2;">
+                <label for="gh-token-input">Token GitHub (Personal Access Token · chiffré côté serveur)</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input id="gh-token-input" type="password" autocomplete="off" placeholder="ghp_... (laissez vide pour conserver le token enregistré)" style="flex:1;min-width:240px;" />
+                  <span id="gh-token-badge" class="muted-meta">Aucun token</span>
+                  <button id="btn-gh-clear-token" class="btn btn-ghost btn-sm" type="button" hidden>Effacer token</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="gh-owner-input">Compte GitHub (Owner)</label>
+                <input id="gh-owner-input" type="text" placeholder="Auto-détecté depuis le token (ex: riejouyamohamed-max)" />
+              </div>
+              <div class="field">
+                <label for="gh-repo-input">Nom du dépôt GitHub (créé automatiquement en privé)</label>
+                <input id="gh-repo-input" type="text" required value="youngboy-vpn" placeholder="youngboy-vpn" />
+              </div>
+              <div class="field">
+                <label for="gh-branch-input">Branche</label>
+                <input id="gh-branch-input" type="text" required value="main" placeholder="main" />
+              </div>
+              <div class="field">
+                <label for="gh-apiurl-input">URL du serveur YoungBoy intégrée dans l'APK</label>
+                <input id="gh-apiurl-input" type="url" placeholder="https://votre-serveur..." />
+              </div>
+              <div class="field field-submit" style="grid-column: span 2;">
+                <button id="btn-gh-save" class="btn btn-secondary" type="submit">Enregistrer &amp; Tester la connexion GitHub</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel" style="margin-bottom: 18px;">
+            <div class="panel-header">
+              <div>
+                <h2>Téléchargement &amp; Avancement du Build en direct</h2>
+                <p id="gh-run-meta" class="panel-sub">Aucun build lancé pour le moment.</p>
+              </div>
+              <a id="gh-open-actions-link" class="btn btn-ghost btn-sm" href="https://github.com" target="_blank" rel="noopener noreferrer" hidden>Voir sur GitHub</a>
+            </div>
+
+            <div id="gh-artifacts-box" class="summary-callout" style="margin-bottom: 14px;" hidden>
+              <strong style="display:block;margin-bottom:8px;">Fichiers compilés prêts à télécharger :</strong>
+              <div id="gh-artifacts-buttons" class="btn-group" style="flex-wrap:wrap;gap:8px;"></div>
+            </div>
+
+            <div id="gh-jobs-list" style="display:grid;gap:10px;margin-bottom:14px;"></div>
+
+            <h3 class="sub-heading">Derniers builds GitHub Actions</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Build</th>
+                    <th>Statut</th>
+                    <th>Résultat</th>
+                    <th>Date</th>
+                    <th>Lien</th>
+                  </tr>
+                </thead>
+                <tbody id="gh-runs-tbody">
+                  <tr><td colspan="5" class="empty-cell">Aucun historique de compilation.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/firebase_sync.js"></script>
+  <script src="/static/app.js?v=20261219i"></script>
+</body>
+</html>

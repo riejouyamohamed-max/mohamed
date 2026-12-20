@@ -1,0 +1,60 @@
+name: YoungBoyVPN
+options:
+  bundleIdPrefix: com.youngboy
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  SwiftNIO:
+    url: https://github.com/apple/swift-nio.git
+    from: "2.70.0"
+  SwiftNIOSSH:
+    url: https://github.com/apple/swift-nio-ssh.git
+    from: "0.9.0"
+targets:
+  YoungBoyVPN:
+    type: application
+    platform: iOS
+    sources:
+      - path: YoungBoyVPN
+      - path: Shared
+    info:
+      path: YoungBoyVPN/Info.plist
+    entitlements:
+      path: YoungBoyVPN/YoungBoyVPN.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.youngboy.vpn
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "200"
+        SWIFT_VERSION: "5.9"
+    dependencies:
+      - target: PacketTunnelExtension
+      - package: SwiftNIO
+        product: NIOCore
+      - package: SwiftNIO
+        product: NIOPosix
+      - package: SwiftNIOSSH
+        product: NIOSSH
+  PacketTunnelExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PacketTunnelExtension
+      - path: Shared
+    info:
+      path: PacketTunnelExtension/Info.plist
+    entitlements:
+      path: PacketTunnelExtension/PacketTunnelExtension.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.youngboy.vpn.PacketTunnelExtension
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "200"
+        SWIFT_VERSION: "5.9"
+    dependencies:
+      - package: SwiftNIO
+        product: NIOCore
+      - package: SwiftNIO
+        product: NIOPosix
+      - package: SwiftNIOSSH
+        product: NIOSSH
